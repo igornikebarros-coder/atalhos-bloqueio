@@ -32,6 +32,13 @@ fun ThemeMode.label(): String = when (this) {
     ThemeMode.AMOLED -> "Preto AMOLED"
 }
 
+fun ThemeMode.shortLabel(): String = when (this) {
+    ThemeMode.SISTEMA -> "Sistema"
+    ThemeMode.CLARO -> "Claro"
+    ThemeMode.ESCURO -> "Escuro"
+    ThemeMode.AMOLED -> "AMOLED"
+}
+
 /** Configuração de um widget: app, ícone, frase e monocromático. */
 data class WidgetCfg(
     val pkg: String? = null,
@@ -128,4 +135,11 @@ object Store {
     }
 
     suspend fun greetingState(ctx: Context): GreetingState = GreetingState(greetingName(ctx), When.now())
+
+    suspend fun tipVisible(ctx: Context): Boolean =
+        ctx.applicationContext.widgetDataStore.data.first()[booleanPreferencesKey("show_tip")] ?: true
+
+    suspend fun setTipVisible(ctx: Context, visible: Boolean) {
+        ctx.applicationContext.widgetDataStore.edit { it[booleanPreferencesKey("show_tip")] = visible }
+    }
 }

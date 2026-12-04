@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
             val mode by produceState(ThemeMode.SISTEMA, t) { value = Store.theme(this@MainActivity) }
             val source by produceState(NameSource.GOOGLE, t) { value = Store.nameSource(this@MainActivity) }
             val custom by produceState("", t) { value = Store.customName(this@MainActivity) }
+            val tip by produceState(true, t) { value = Store.tipVisible(this@MainActivity) }
             val account = Auth.current()
             val photo by produceState<ImageBitmap?>(null, account?.photoUrl) {
                 value = account?.photoUrl?.let { loadPhoto(it) }
@@ -105,6 +106,13 @@ class MainActivity : ComponentActivity() {
                         lifecycleScope.launch {
                             Store.setNameSource(this@MainActivity, src)
                             Widgets.updateAll(this@MainActivity)
+                            tick++
+                        }
+                    },
+                    showTip = tip,
+                    onDismissTip = {
+                        lifecycleScope.launch {
+                            Store.setTipVisible(this@MainActivity, false)
                             tick++
                         }
                     },

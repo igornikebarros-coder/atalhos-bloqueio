@@ -56,20 +56,6 @@ object WidgetRenderer {
                 .setData("atalhos://saudacao/$id".toUri())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             rv.setOnClickPendingIntent(R.id.root, activity(ctx, PICK_REQUEST_OFFSET + id, open))
-            val density = ctx.resources.displayMetrics.density
-            val inset = ((14 + 8) * density)
-            val wDp = if (kind.home) 160f else 154f
-            val hDp = if (kind.home) 72f else 68f
-            val availW = (wDp * density - 2 * inset).toInt()
-            val availH = ((hDp - 16) * density).toInt() // root 8+8 vertical
-            if (dateFits(availW, availH, density, ctx.resources.displayMetrics.scaledDensity)) {
-                rv.setTextViewText(R.id.date, greet.date)
-                val muted = (fgColor(theme, kind.home) and 0x00FFFFFF) or 0xB3000000.toInt()
-                rv.setTextColor(R.id.date, muted)
-                rv.setViewVisibility(R.id.date, android.view.View.VISIBLE)
-            } else {
-                rv.setViewVisibility(R.id.date, android.view.View.GONE)
-            }
         } else if (kind.frase) {
             val text = cfg?.frase?.trim().orEmpty()
             if (text.isEmpty()) {

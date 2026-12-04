@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Folga 14dp no root + 8dp no wrapper, texto centralizado, autoSize 7–13sp (igual à Frase). -->
+<!-- Só a saudação, centralizada, 1 ou 2 linhas. Sem data (já aparece na tela de bloqueio). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
@@ -11,47 +11,23 @@
     android:clipToPadding="true"
     android:clipChildren="true">
 
-    <LinearLayout
+    <TextView
+        android:id="@+id/greeting"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:gravity="center"
         android:paddingStart="8dp"
         android:paddingEnd="8dp"
-        android:clipToPadding="true"
-        android:clipChildren="true">
-
-        <TextView
-            android:id="@+id/greeting"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:textAlignment="center"
-            android:maxLines="2"
-            android:includeFontPadding="false"
-            android:breakStrategy="balanced"
-            android:hyphenationFrequency="none"
-            android:scrollHorizontally="false"
-            android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="7sp"
-            android:autoSizeMaxTextSize="13sp"
-            android:autoSizeStepGranularity="0.5sp"
-            android:textColor="#FFFFFFFF"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/date"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
-            android:gravity="center"
-            android:textAlignment="center"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:includeFontPadding="false"
-            android:textSize="8.5sp"
-            android:textColor="#FFFFFFFF"
-            android:visibility="gone" />
-    </LinearLayout>
+        android:gravity="center"
+        android:textAlignment="center"
+        android:maxLines="2"
+        android:includeFontPadding="false"
+        android:breakStrategy="balanced"
+        android:hyphenationFrequency="none"
+        android:scrollHorizontally="false"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="7sp"
+        android:autoSizeMaxTextSize="13sp"
+        android:autoSizeStepGranularity="0.5sp"
+        android:textColor="#FFFFFFFF"
+        android:textStyle="bold" />
 </FrameLayout>

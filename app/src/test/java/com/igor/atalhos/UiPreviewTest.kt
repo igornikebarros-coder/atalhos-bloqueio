@@ -7,6 +7,7 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import org.junit.Test
@@ -53,15 +54,23 @@ class UiPreviewTest {
         PickerContent("Bloqueio 1x1", items(), null, true, {}, {}, {}, initialQuery = "goo")
     }
 
-    @Test fun mainPreview() = shoot("3_main.png", hDp = 1100) {
+    private fun fakePhoto(): ImageBitmap {
+        val bmp = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        c.drawColor(android.graphics.Color.rgb(30, 120, 90))
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.color = android.graphics.Color.WHITE
+        p.textAlign = android.graphics.Paint.Align.CENTER
+        p.textSize = 44f
+        p.isFakeBoldText = true
+        c.drawText("IB", 48f, 62f, p)
+        return bmp.asImageBitmap()
+    }
+
+    @Test fun mainPreview() = shoot("3_main.png", hDp = 1400) {
         val it = items()
         MainContent(
-            rows = listOf(
-                WidgetRow(11, "Bloqueio 1x1", "Spotify", it[0].icon, false),
-                WidgetRow(12, "Bloqueio 2x1", "Maps", it[2].icon, true),
-                WidgetRow(14, "Frase · bloqueio 2x1", null, null, false, isFrase = true, frase = "Bom dia"),
-                WidgetRow(13, "Tela inicial 2x1", null, null, false),
-            ),
+            rows = sampleRows(it),
             theme = ThemeMode.CLARO,
             onTheme = {},
             onChange = {},
@@ -70,8 +79,39 @@ class UiPreviewTest {
             onMono = { _, _ -> },
             onLockSettings = {},
             onPinHome = {},
+            account = Account("Igor Barros", "igornikebarros@gmail.com", null),
+            accountPhoto = fakePhoto(),
+            nameSource = NameSource.GOOGLE,
+            showTip = true,
         )
     }
+
+    @Test fun mainAmoledPreview() = shoot("8_main_v122.png", mode = ThemeMode.AMOLED, hDp = 1500) {
+        val it = items()
+        MainContent(
+            rows = sampleRows(it),
+            theme = ThemeMode.AMOLED,
+            onTheme = {},
+            onChange = {},
+            onChangeIcon = {},
+            onEditFrase = {},
+            onMono = { _, _ -> },
+            onLockSettings = {},
+            onPinHome = {},
+            account = Account("Igor Barros", "igornikebarros@gmail.com", null),
+            accountPhoto = fakePhoto(),
+            nameSource = NameSource.GOOGLE,
+            showTip = true,
+        )
+    }
+
+    private fun sampleRows(it: List<AppItem>) = listOf(
+        WidgetRow(11, "Bloqueio 1x1", "Spotify", it[0].icon, false),
+        WidgetRow(12, "Bloqueio 2x1", "Maps", it[2].icon, true),
+        WidgetRow(15, "Saudação · bloqueio 2x1", null, null, false, isSaudacao = true, greeting = "Bom dia, Igor"),
+        WidgetRow(14, "Frase · bloqueio 2x1", null, null, false, isFrase = true, frase = "Bom dia"),
+        WidgetRow(13, "Tela inicial 2x1", null, null, false),
+    )
 
     @Test fun iconPickerPreview() = shoot("5_icon_picker.png", hDp = 1600) {
         val it = items()

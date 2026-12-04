@@ -352,6 +352,9 @@ class WidgetRenderTest {
                         v.layout(0, 0, (size.first * dp).toInt(), (size.second * dp).toInt())
                         val tv = v.findViewById<TextView>(R.id.greeting)
                         assertEquals(greet.text, tv.text.toString())
+                        val dateId = ctx.resources.getIdentifier("date", "id", ctx.packageName)
+                        assertTrue("layout da saudação não deve ter data", dateId == 0 || v.findViewById<View?>(dateId) == null)
+
                         assertTrue("não está centralizado", tv.gravity and Gravity.CENTER_HORIZONTAL != 0)
                         val lay = tv.layout
                         assertNotNull(lay)
