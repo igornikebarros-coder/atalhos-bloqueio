@@ -188,9 +188,24 @@ class WidgetRenderTest {
                     assertNotNull(lay)
                     val availH = tv.height - tv.paddingTop - tv.paddingBottom
                     val availW = tv.width - tv.paddingLeft - tv.paddingRight
-                    assertTrue("frase cortada verticalmente theme=$theme kind=$kind: ${lay.height} > $availH", lay.height <= availH + 3)
+                    val inset = ((14 + 8) * dp).toInt()
+                    val slack = dp // 1dp: folga de arredondamento do autoSize/fonte
+                    // posição do TextView no widget (root 14dp + wrapper 8dp)
+                    var origin = 0
+                    var walk: View? = tv
+                    while (walk != null && walk !== v) {
+                        origin += walk.left
+                        walk = walk.parent as? View
+                    }
+                    assertTrue("frase cortada verticalmente theme=$theme kind=$kind: ${lay.height} > $availH", lay.height <= availH + 1)
+                    assertEquals("texto com reticências ou cortado", text.length, lay.getLineEnd(lay.lineCount - 1))
                     for (line in 0 until lay.lineCount) {
-                        assertTrue("linha $line maior que a largura", lay.getLineWidth(line) <= availW + 2)
+                        assertEquals("reticências na linha $line", 0, lay.getEllipsisCount(line))
+                        assertTrue("linha $line maior que a área útil ($availW): ${lay.getLineWidth(line)} theme=$theme kind=$kind", lay.getLineWidth(line) <= availW + slack)
+                        val left = origin + tv.paddingLeft + lay.getLineLeft(line)
+                        val right = origin + tv.paddingLeft + lay.getLineRight(line)
+                        assertTrue("linha $line cola na esquerda (left=$left inset=$inset) theme=$theme kind=$kind", left + slack >= inset)
+                        assertTrue("linha $line cola na direita (w=${v.width} right=$right inset=$inset) theme=$theme kind=$kind texto=$text", v.width - right + slack >= inset)
                     }
                     val sp = tv.textSize / ctx.resources.displayMetrics.scaledDensity
                     assertTrue("tamanho $sp fora de 7–13sp", sp in 6.5f..13.5f)

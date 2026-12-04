@@ -1,24 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Folga do root 14dp + 8dp no wrapper interno (a pílula do One UI recorta a esquerda), como na Bíblia.
+     O inset não vai no TextView para o autoSize medir a largura já reduzida.
+     Texto centralizado; autoSize 7–13sp para a frase inteira caber, sem reticências. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:paddingLeft="14dp"
-    android:paddingRight="14dp"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
     android:paddingTop="8dp"
-    android:paddingBottom="8dp">
+    android:paddingBottom="8dp"
+    android:clipToPadding="true"
+    android:clipChildren="true">
 
-    <TextView
-        android:id="@+id/frase"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center"
-        android:textAlignment="center"
-        android:maxLines="4"
-        android:autoSizeTextType="uniform"
-        android:autoSizeMinTextSize="7sp"
-        android:autoSizeMaxTextSize="13sp"
-        android:autoSizeStepGranularity="1sp"
-        android:textColor="#FFFFFFFF"
-        android:textStyle="bold" />
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:clipToPadding="true"
+        android:clipChildren="true">
+
+        <TextView
+            android:id="@+id/frase"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:textAlignment="center"
+            android:maxLines="4"
+            android:includeFontPadding="false"
+            android:breakStrategy="balanced"
+            android:hyphenationFrequency="none"
+            android:scrollHorizontally="false"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="7sp"
+            android:autoSizeMaxTextSize="13sp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:textColor="#FFFFFFFF"
+            android:textStyle="bold" />
+    </FrameLayout>
 </FrameLayout>
