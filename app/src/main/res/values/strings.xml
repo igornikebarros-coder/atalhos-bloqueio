@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Atalhos Bloqueio</string>
+    <string name="picker_title">Escolher app</string>
+    <string name="widget_lock_1x1">Atalho · bloqueio (1x1)</string>
+    <string name="widget_lock_2x1">Atalho · bloqueio (2x1)</string>
+    <string name="widget_home_1x1">Atalho · tela inicial (1x1)</string>
+    <string name="widget_home_2x1">Atalho · tela inicial (2x1)</string>
+    <string name="tap_to_choose">Toque para escolher</string>
+</resources>

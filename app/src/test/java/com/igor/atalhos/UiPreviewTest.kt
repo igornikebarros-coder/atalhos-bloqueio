@@ -1,0 +1,67 @@
+package com.igor.atalhos
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h891dp-xxhdpi")
+class UiPreviewTest {
+    private val out = File("/workspace/atalhos_previews").also { it.mkdirs() }
+    private val src = FakeAppSource()
+
+    private fun items() = src.launchables().map { AppItem(it.pkg, it.label, src.icon(it.pkg)!!.toBitmap(96, 96).asImageBitmap()) }
+
+    private fun shoot(file: String, content: @Composable () -> Unit) {
+        val c = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val a = c.get()
+        a.setContent { AtalhosTheme { content() } }
+        c.resume()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        val d = a.resources.displayMetrics.density
+        val w = (411 * d).toInt(); val h = (891 * d).toInt()
+        val view = a.findViewById<View>(android.R.id.content)
+        view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        view.layout(0, 0, w, h)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bmp))
+        val f = File(out, file)
+        f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        check(f.length() > 5000) { "screenshot vazia: $f" }
+    }
+
+    @Test fun pickerPreview() = shoot("2_picker.png") {
+        PickerContent("Bloqueio 2x1", items(), "com.spotify.music", false, {}, {}, {})
+    }
+
+    @Test fun pickerSearchPreview() = shoot("2b_picker_search.png") {
+        PickerContent("Bloqueio 1x1", items(), null, true, {}, {}, {}, initialQuery = "goo")
+    }
+
+    @Test fun mainPreview() = shoot("3_main.png") {
+        val it = items()
+        MainContent(
+            rows = listOf(
+                WidgetRow(11, "Bloqueio 1x1", "Spotify", it[0].icon, false),
+                WidgetRow(12, "Bloqueio 2x1", "Maps", it[2].icon, true),
+                WidgetRow(13, "Tela inicial 2x1", null, null, false),
+            ),
+            onChange = {}, onMono = { _, _ -> }, onLockSettings = {}, onPinHome = {},
+        )
+    }
+}
