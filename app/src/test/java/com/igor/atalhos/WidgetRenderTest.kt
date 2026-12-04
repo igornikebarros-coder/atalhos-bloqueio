@@ -11,6 +11,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
@@ -257,6 +258,40 @@ class WidgetRenderTest {
         Store.setTheme(ctx, ThemeMode.SISTEMA)
     }
 
+
+    @Test fun lockWidgetsStayTransparentAndWhite() {
+        // Como no v1.0.0: no bloqueio o root não tem fundo nosso (o One UI desenha o blur).
+        val lockKinds = listOf(Kind.Lock1x1, Kind.Lock2x1, Kind.LockFrase, Kind.LockSaudacao)
+        for (theme in ResolvedTheme.entries) {
+            for (kind in lockKinds) {
+                val size = sizes[kind]!!
+                val cfg = when {
+                    kind.frase -> WidgetCfg(frase = "Bom dia")
+                    kind.saudacao -> null
+                    else -> WidgetCfg("com.spotify.music", true, "sym:music")
+                }
+                val greet = GreetingState("Igor", java.time.LocalDateTime.of(2026, 12, 4, 8, 0))
+                val (_, v) = place(kind, cfg, size, theme, greet)
+                val bg = v.background
+                val opaque = bg != null && (bg !is ColorDrawable || Color.alpha(bg.color) > 0)
+                assertTrue("bloqueio não deveria ter fundo pintado ($kind $theme bg=$bg)", !opaque)
+                val tv = listOf(R.id.label, R.id.frase, R.id.greeting, R.id.hint)
+                    .firstNotNullOfOrNull { v.findViewById<TextView?>(it) }
+                if (tv != null) {
+                    val c = tv.currentTextColor
+                    assertTrue("texto do bloqueio deve ser branco ($kind $theme #${Integer.toHexString(c)})",
+                        Color.red(c) > 250 && Color.green(c) > 250 && Color.blue(c) > 250)
+                }
+            }
+        }
+        // tela inicial claro ainda tem fundo e texto escuro
+        val (_, home) = place(Kind.Home2x1, WidgetCfg("com.spotify.music", false), sizes[Kind.Home2x1]!!, ResolvedTheme.CLARO)
+        assertNotNull("home claro precisa de fundo do tema", home.background)
+        val label = home.findViewById<TextView?>(R.id.label)
+        assertNotNull(label)
+        val c = label!!.currentTextColor
+        assertTrue("home claro: texto escuro", Color.red(c) < 80 && Color.green(c) < 80 && Color.blue(c) < 80)
+    }
 
     @Test fun greetingWordsAtHourBoundaries() {
         val cases = listOf(

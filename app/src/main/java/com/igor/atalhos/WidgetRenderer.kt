@@ -24,13 +24,17 @@ object WidgetRenderer {
     private const val PICK_REQUEST_OFFSET = 1_000_000
     private const val ACCENT = 0xFF0B7A5B.toInt()
 
+    /** Cor do texto/ícone mono na tela inicial (o bloqueio é sempre branco, como no v1.0.0). */
     fun contentColor(theme: ResolvedTheme): Int =
         if (theme == ResolvedTheme.CLARO) 0xFF1A1C1E.toInt() else Color.WHITE
 
-    fun bgRes(theme: ResolvedTheme, home: Boolean): Int = when (theme) {
-        ResolvedTheme.CLARO -> if (home) R.drawable.bg_home_claro else R.drawable.bg_lock_claro
-        ResolvedTheme.ESCURO -> if (home) R.drawable.bg_home_escuro else R.drawable.bg_lock_escuro
-        ResolvedTheme.AMOLED -> if (home) R.drawable.bg_home_amoled else R.drawable.bg_lock_amoled
+    fun fgColor(theme: ResolvedTheme, home: Boolean): Int =
+        if (home) contentColor(theme) else Color.WHITE
+
+    fun bgRes(theme: ResolvedTheme): Int = when (theme) {
+        ResolvedTheme.CLARO -> R.drawable.bg_home_claro
+        ResolvedTheme.ESCURO -> R.drawable.bg_home_escuro
+        ResolvedTheme.AMOLED -> R.drawable.bg_home_amoled
     }
 
     fun render(
@@ -46,7 +50,7 @@ object WidgetRenderer {
         if (kind.saudacao) {
             rv = RemoteViews(ctx.packageName, R.layout.widget_saudacao)
             rv.setTextViewText(R.id.greeting, greet.text)
-            rv.setTextColor(R.id.greeting, contentColor(theme))
+            rv.setTextColor(R.id.greeting, fgColor(theme, kind.home))
             rv.setContentDescription(R.id.greeting, greet.text)
             val open = Intent(ctx, MainActivity::class.java)
                 .setData("atalhos://saudacao/$id".toUri())
@@ -60,7 +64,7 @@ object WidgetRenderer {
             val availH = ((hDp - 16) * density).toInt() // root 8+8 vertical
             if (dateFits(availW, availH, density, ctx.resources.displayMetrics.scaledDensity)) {
                 rv.setTextViewText(R.id.date, greet.date)
-                val muted = (contentColor(theme) and 0x00FFFFFF) or 0xB3000000.toInt()
+                val muted = (fgColor(theme, kind.home) and 0x00FFFFFF) or 0xB3000000.toInt()
                 rv.setTextColor(R.id.date, muted)
                 rv.setViewVisibility(R.id.date, android.view.View.VISIBLE)
             } else {
@@ -73,12 +77,12 @@ object WidgetRenderer {
             } else {
                 rv = RemoteViews(ctx.packageName, R.layout.widget_frase)
                 rv.setTextViewText(R.id.frase, text)
-                rv.setTextColor(R.id.frase, contentColor(theme))
+                rv.setTextColor(R.id.frase, fgColor(theme, kind.home))
                 rv.setOnClickPendingIntent(R.id.root, editFrase(ctx, id))
             }
         } else {
             val launch = cfg?.pkg?.let { src.launchIntent(it) }
-            val icon = cfg?.let { iconBitmap(ctx, it, theme, ICON_PX) }
+            val icon = cfg?.let { iconBitmap(ctx, it, theme, ICON_PX, kind.home) }
             if (cfg?.pkg == null || launch == null || icon == null) {
                 rv = empty(ctx, id, ctx.getString(R.string.tap_to_choose), PickerActivity::class.java, kind.wide)
             } else {
@@ -88,17 +92,17 @@ object WidgetRenderer {
                 rv.setContentDescription(R.id.icon, label)
                 if (kind.wide) {
                     rv.setTextViewText(R.id.label, label)
-                    rv.setTextColor(R.id.label, contentColor(theme))
+                    rv.setTextColor(R.id.label, fgColor(theme, kind.home))
                 }
                 launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 rv.setOnClickPendingIntent(R.id.root, activity(ctx, id, launch))
             }
         }
-        rv.setInt(R.id.root, "setBackgroundResource", bgRes(theme, kind.home))
+        // Tela inicial: fundo do tema. Bloqueio: root transparente para a pílula com blur nativo do One UI (v1.0.0).
+        if (kind.home) rv.setInt(R.id.root, "setBackgroundResource", bgRes(theme))
         if (rv.layoutId == R.layout.widget_empty) {
-            rv.setTextColor(R.id.hint, contentColor(theme))
-            // plus pode estar GONE no 1x1, mas setTextColor é seguro
-            rv.setTextColor(R.id.plus, contentColor(theme))
+            rv.setTextColor(R.id.hint, fgColor(theme, kind.home))
+            rv.setTextColor(R.id.plus, fgColor(theme, kind.home))
         }
         return rv
     }
@@ -127,8 +131,8 @@ object WidgetRenderer {
         PendingIntent.getActivity(ctx, request, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     /** Ícone que o widget mostra (app, galeria interna ou foto), já no tamanho certo. */
-    fun iconBitmap(ctx: Context, cfg: WidgetCfg, theme: ResolvedTheme, px: Int): Bitmap? {
-        val tint = contentColor(theme)
+    fun iconBitmap(ctx: Context, cfg: WidgetCfg, theme: ResolvedTheme, px: Int, home: Boolean = true): Bitmap? {
+        val tint = fgColor(theme, home)
         val key = cfg.icon
         return when {
             key.startsWith("sym:") -> {
