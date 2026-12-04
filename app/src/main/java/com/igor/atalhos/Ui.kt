@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -82,6 +83,8 @@ data class WidgetRow(
     val mono: Boolean,
     val isFrase: Boolean = false,
     val frase: String? = null,
+    val isSaudacao: Boolean = false,
+    val greeting: String? = null,
 )
 
 @Composable
@@ -214,6 +217,15 @@ fun MainContent(
     onMono: (Int, Boolean) -> Unit,
     onLockSettings: () -> Unit,
     onPinHome: () -> Unit,
+    account: Account? = null,
+    accountPhoto: ImageBitmap? = null,
+    onSignIn: () -> Unit = {},
+    onSignOut: () -> Unit = {},
+    signInMessage: String? = null,
+    nameSource: NameSource = NameSource.GOOGLE,
+    customName: String = "",
+    onNameSource: (NameSource) -> Unit = {},
+    onCustomName: (String) -> Unit = {},
 ) {
     Scaffold(topBar = { CenterAlignedTopAppBar(title = { Text("Atalhos Bloqueio", fontWeight = FontWeight.SemiBold) }) }) { pad ->
         LazyColumn(
@@ -225,7 +237,7 @@ fun MainContent(
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Como adicionar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text("Na tela de bloqueio: toque e segure, escolha Editar, depois Widgets › Atalhos Bloqueio (1x1, 2x1 ou Frase). Escolha o app ou escreva a frase.", style = MaterialTheme.typography.bodyMedium)
+                        Text("Na tela de bloqueio: toque e segure, escolha Editar, depois Widgets › Atalhos Bloqueio (1x1, 2x1, Frase ou Saudação).", style = MaterialTheme.typography.bodyMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = onLockSettings) { Text("Ajustes do bloqueio") }
                             OutlinedButton(onClick = onPinHome) { Text("Tela inicial") }
@@ -246,6 +258,62 @@ fun MainContent(
                                     label = { Text(m.label()) },
                                 )
                             }
+                        }
+                    }
+                }
+            }
+            item {
+                Card {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Conta", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        if (account == null) {
+                            Text("Entre com o Google para a saudação usar seu nome.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) { Text("Entrar com Google") }
+                            if (!signInMessage.isNullOrBlank()) {
+                                Text(signInMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            }
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (accountPhoto != null) {
+                                    Image(accountPhoto, contentDescription = null, modifier = Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape))
+                                } else {
+                                    Box(Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                                        Text((account.name ?: account.email ?: "?").take(1).uppercase(), style = MaterialTheme.typography.titleMedium)
+                                    }
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(account.name ?: "Conectado", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (!account.email.isNullOrBlank()) {
+                                        Text(account.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
+                            OutlinedButton(onClick = onSignOut) { Text("Sair") }
+                        }
+                    }
+                }
+            }
+            item {
+                Card {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Nome na saudação", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Aparece no widget Saudação: “Bom dia, …”.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            NameSource.entries.forEach { src ->
+                                FilterChip(selected = nameSource == src, onClick = { onNameSource(src) }, label = { Text(src.label()) })
+                            }
+                        }
+                        if (nameSource == NameSource.CUSTOM) {
+                            OutlinedTextField(
+                                value = customName,
+                                onValueChange = { if (it.length <= 40) onCustomName(it) },
+                                singleLine = true,
+                                placeholder = { Text("Seu nome") },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        } else if (account == null) {
+                            Text("Entre com o Google para usar o primeiro nome da conta.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -272,6 +340,7 @@ fun MainContent(
                             Spacer(Modifier.width(16.dp))
                             Column(Modifier.weight(1f)) {
                                 val title = when {
+                                    r.isSaudacao -> r.greeting ?: "Saudação"
                                     r.isFrase -> r.frase?.ifBlank { null } ?: "Nenhuma frase ainda"
                                     else -> r.label ?: "Nenhum app escolhido"
                                 }
@@ -280,16 +349,18 @@ fun MainContent(
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (r.isFrase) {
-                                OutlinedButton(onClick = { onEditFrase(r.id) }) { Text(if (r.frase.isNullOrBlank()) "Escrever" else "Editar frase") }
-                            } else {
-                                OutlinedButton(onClick = { onChange(r.id) }) { Text(if (r.label == null) "Escolher" else "Trocar app") }
-                                if (r.label != null) {
-                                    OutlinedButton(onClick = { onChangeIcon(r.id) }) { Text("Trocar ícone") }
+                            when {
+                                r.isSaudacao -> Text("Atualiza de manhã, à tarde e à noite.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                r.isFrase -> OutlinedButton(onClick = { onEditFrase(r.id) }) { Text(if (r.frase.isNullOrBlank()) "Escrever" else "Editar frase") }
+                                else -> {
+                                    OutlinedButton(onClick = { onChange(r.id) }) { Text(if (r.label == null) "Escolher" else "Trocar app") }
+                                    if (r.label != null) {
+                                        OutlinedButton(onClick = { onChangeIcon(r.id) }) { Text("Trocar ícone") }
+                                    }
                                 }
                             }
                         }
-                        if (!r.isFrase) {
+                        if (!r.isFrase && !r.isSaudacao) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Ícone monocromático", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                                 Switch(checked = r.mono, enabled = r.label != null, onCheckedChange = { onMono(r.id, it) })

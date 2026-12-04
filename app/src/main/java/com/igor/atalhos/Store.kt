@@ -92,4 +92,40 @@ object Store {
     fun iconDir(ctx: Context): File = File(ctx.applicationContext.filesDir, "icons").also { it.mkdirs() }
 
     fun iconFile(ctx: Context, name: String): File = File(iconDir(ctx), name)
+
+    suspend fun nameSource(ctx: Context): NameSource {
+        val raw = ctx.applicationContext.widgetDataStore.data.first()[stringPreferencesKey("name_source")] ?: "google"
+        return if (raw == "custom") NameSource.CUSTOM else NameSource.GOOGLE
+    }
+
+    suspend fun setNameSource(ctx: Context, src: NameSource) {
+        ctx.applicationContext.widgetDataStore.edit { it[stringPreferencesKey("name_source")] = src.name.lowercase() }
+    }
+
+    suspend fun customName(ctx: Context): String =
+        ctx.applicationContext.widgetDataStore.data.first()[stringPreferencesKey("custom_name")] ?: ""
+
+    suspend fun setCustomName(ctx: Context, name: String) {
+        ctx.applicationContext.widgetDataStore.edit { it[stringPreferencesKey("custom_name")] = name }
+    }
+
+    suspend fun googleName(ctx: Context): String? =
+        ctx.applicationContext.widgetDataStore.data.first()[stringPreferencesKey("google_name")]
+
+    suspend fun googlePhoto(ctx: Context): String? =
+        ctx.applicationContext.widgetDataStore.data.first()[stringPreferencesKey("google_photo")]
+
+    suspend fun setGoogleProfile(ctx: Context, name: String?, photo: String?) {
+        ctx.applicationContext.widgetDataStore.edit {
+            if (name != null) it[stringPreferencesKey("google_name")] = name else it.remove(stringPreferencesKey("google_name"))
+            if (photo != null) it[stringPreferencesKey("google_photo")] = photo else it.remove(stringPreferencesKey("google_photo"))
+        }
+    }
+
+    suspend fun greetingName(ctx: Context): String? = when (nameSource(ctx)) {
+        NameSource.CUSTOM -> firstNameOf(customName(ctx))
+        NameSource.GOOGLE -> firstNameOf(googleName(ctx))
+    }
+
+    suspend fun greetingState(ctx: Context): GreetingState = GreetingState(greetingName(ctx), When.now())
 }

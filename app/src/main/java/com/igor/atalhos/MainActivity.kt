@@ -3,6 +3,7 @@ package com.igor.atalhos
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -10,8 +11,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -19,17 +22,26 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.net.URL
 
 class MainActivity : ComponentActivity() {
     private var tick by mutableIntStateOf(0)
+    private var signInMessage by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        GreetingAlarms.schedule(this)
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { tick++ } }
         setContent {
             val t = tick
             val mode by produceState(ThemeMode.SISTEMA, t) { value = Store.theme(this@MainActivity) }
+            val source by produceState(NameSource.GOOGLE, t) { value = Store.nameSource(this@MainActivity) }
+            val custom by produceState("", t) { value = Store.customName(this@MainActivity) }
+            val account = Auth.current()
+            val photo by produceState<ImageBitmap?>(null, account?.photoUrl) {
+                value = account?.photoUrl?.let { loadPhoto(it) }
+            }
             AtalhosTheme(mode) {
                 val rows by produceState(emptyList<WidgetRow>(), t, mode) { value = loadRows(mode) }
                 MainContent(
@@ -73,6 +85,36 @@ class MainActivity : ComponentActivity() {
                             mgr.requestPinAppWidget(ComponentName(this, HomeShortcut1x1::class.java), null, null)
                         }
                     },
+                    account = account,
+                    accountPhoto = photo,
+                    onSignIn = {
+                        lifecycleScope.launch {
+                            signInMessage = Auth.signIn(this@MainActivity)
+                            tick++
+                        }
+                    },
+                    onSignOut = {
+                        Auth.signOut()
+                        signInMessage = null
+                        tick++
+                    },
+                    signInMessage = signInMessage,
+                    nameSource = source,
+                    customName = custom,
+                    onNameSource = { src ->
+                        lifecycleScope.launch {
+                            Store.setNameSource(this@MainActivity, src)
+                            Widgets.updateAll(this@MainActivity)
+                            tick++
+                        }
+                    },
+                    onCustomName = { name ->
+                        lifecycleScope.launch {
+                            Store.setCustomName(this@MainActivity, name)
+                            Widgets.updateAll(this@MainActivity)
+                            tick++
+                        }
+                    },
                 )
             }
         }
@@ -81,11 +123,18 @@ class MainActivity : ComponentActivity() {
     private suspend fun loadRows(mode: ThemeMode): List<WidgetRow> = withContext(Dispatchers.Default) {
         val src = Apps.source(this@MainActivity)
         val theme = mode.resolve(isNight(this@MainActivity))
+        val greet = Store.greetingState(this@MainActivity)
         Widgets.placed(this@MainActivity).map { (id, kind) ->
             val cfg = Store.get(this@MainActivity, id)
             val label = cfg?.pkg?.let { src.label(it) }
             val icon = cfg?.let { WidgetRenderer.iconBitmap(this@MainActivity, it, theme, 96) }?.asImageBitmap()
-            WidgetRow(id, kind.title, label, icon, cfg?.mono ?: false, kind.frase, cfg?.frase)
+            WidgetRow(id, kind.title, label, icon, cfg?.mono ?: false, kind.frase, cfg?.frase, kind.saudacao, if (kind.saudacao) greet.text else null)
         }
+    }
+
+    private suspend fun loadPhoto(url: String): ImageBitmap? = withContext(Dispatchers.IO) {
+        try {
+            URL(url).openStream().use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+        } catch (_: Exception) { null }
     }
 }

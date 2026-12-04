@@ -5,6 +5,8 @@ Widgets 1x1 e 2x1 para a **tela de bloqueio** (One UI 7+) e para a tela inicial:
 - Kotlin + Jetpack Compose + Material 3, pacote `com.igor.atalhos`
 - Seletor com busca, tela principal para trocar o app, o ícone e a frase de cada widget
 - Ícone: original do app, galeria interna de ícones de linha, ou uma foto da galeria (Photo Picker, sem permissão de armazenamento; recorte quadrado)
+- Widget **Saudação** (2x1): “Bom dia / Boa tarde / Boa noite, Nome”, que muda às 5h, 12h e 18h
+- Login com Google (Firebase Auth + Credential Manager) e opção de nome personalizado na saudação
 - Temas: Seguir sistema, Claro, Escuro e Preto AMOLED — valem para o app e para o fundo dos widgets
 - Se a tela de bloqueio não abrir a configuração, o widget mostra **"Toque para escolher"** (ou **"Toque para escrever"** na frase) e abre o seletor
 - Sem `QUERY_ALL_PACKAGES`: usa apenas `<queries>` para apps com ícone de launcher
@@ -13,7 +15,7 @@ Widgets 1x1 e 2x1 para a **tela de bloqueio** (One UI 7+) e para a tela inicial:
 ## Como usar
 
 1. Instale o APK da aba Releases.
-2. Tela de bloqueio: toque e segure → Editar → Widgets → Atalhos Bloqueio (1x1, 2x1 ou Frase).
+2. Tela de bloqueio: toque e segure → Editar → Widgets → Atalhos Bloqueio (1x1, 2x1, Frase ou Saudação).
 3. Escolha o app ou escreva a frase. Depois, no app, use "Trocar app", "Trocar ícone" ou "Editar frase".
 
 ## Build

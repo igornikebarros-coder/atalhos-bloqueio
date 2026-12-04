@@ -29,7 +29,9 @@ abstract class ShortcutProvider(val kind: Kind) : AppWidgetProvider() {
         scope.launch {
             try {
                 val theme = Store.theme(app).resolve(isNight(app))
-                ids.forEach { mgr.updateAppWidget(it, WidgetRenderer.render(app, it, Store.get(app, it), kind, theme)) }
+                val greet = Store.greetingState(app)
+                ids.forEach { mgr.updateAppWidget(it, WidgetRenderer.render(app, it, Store.get(app, it), kind, theme, greet)) }
+                if (kind.saudacao) GreetingAlarms.schedule(app)
             } finally {
                 pr?.finish()
             }
@@ -43,6 +45,8 @@ class HomeShortcut1x1 : ShortcutProvider(Kind.Home1x1)
 class HomeShortcut2x1 : ShortcutProvider(Kind.Home2x1)
 class LockFrase2x1 : ShortcutProvider(Kind.LockFrase)
 class HomeFrase2x1 : ShortcutProvider(Kind.HomeFrase)
+class LockSaudacao2x1 : ShortcutProvider(Kind.LockSaudacao)
+class HomeSaudacao2x1 : ShortcutProvider(Kind.HomeSaudacao)
 
 /** Tipos de widget do app. */
 enum class Kind(
@@ -50,14 +54,17 @@ enum class Kind(
     val wide: Boolean,
     val home: Boolean,
     val frase: Boolean,
+    val saudacao: Boolean,
     val title: String,
 ) {
-    Lock1x1(LockShortcut1x1::class.java, false, false, false, "Bloqueio 1x1"),
-    Lock2x1(LockShortcut2x1::class.java, true, false, false, "Bloqueio 2x1"),
-    Home1x1(HomeShortcut1x1::class.java, false, true, false, "Tela inicial 1x1"),
-    Home2x1(HomeShortcut2x1::class.java, true, true, false, "Tela inicial 2x1"),
-    LockFrase(LockFrase2x1::class.java, true, false, true, "Frase · bloqueio 2x1"),
-    HomeFrase(HomeFrase2x1::class.java, true, true, true, "Frase · tela inicial 2x1"),
+    Lock1x1(LockShortcut1x1::class.java, false, false, false, false, "Bloqueio 1x1"),
+    Lock2x1(LockShortcut2x1::class.java, true, false, false, false, "Bloqueio 2x1"),
+    Home1x1(HomeShortcut1x1::class.java, false, true, false, false, "Tela inicial 1x1"),
+    Home2x1(HomeShortcut2x1::class.java, true, true, false, false, "Tela inicial 2x1"),
+    LockFrase(LockFrase2x1::class.java, true, false, true, false, "Frase · bloqueio 2x1"),
+    HomeFrase(HomeFrase2x1::class.java, true, true, true, false, "Frase · tela inicial 2x1"),
+    LockSaudacao(LockSaudacao2x1::class.java, true, false, false, true, "Saudação · bloqueio 2x1"),
+    HomeSaudacao(HomeSaudacao2x1::class.java, true, true, false, true, "Saudação · tela inicial 2x1"),
 }
 
 object Widgets {
@@ -74,7 +81,7 @@ object Widgets {
     suspend fun update(ctx: Context, id: Int, cfg: WidgetCfg? = null) {
         val kind = kindOf(ctx, id) ?: return
         val theme = Store.theme(ctx).resolve(isNight(ctx))
-        val rv = WidgetRenderer.render(ctx, id, cfg ?: Store.get(ctx, id), kind, theme)
+        val rv = WidgetRenderer.render(ctx, id, cfg ?: Store.get(ctx, id), kind, theme, Store.greetingState(ctx))
         AppWidgetManager.getInstance(ctx).updateAppWidget(id, rv)
     }
 
@@ -82,7 +89,7 @@ object Widgets {
         val theme = Store.theme(ctx).resolve(isNight(ctx))
         val mgr = AppWidgetManager.getInstance(ctx)
         placed(ctx).forEach { (id, kind) ->
-            mgr.updateAppWidget(id, WidgetRenderer.render(ctx, id, Store.get(ctx, id), kind, theme))
+            mgr.updateAppWidget(id, WidgetRenderer.render(ctx, id, Store.get(ctx, id), kind, theme, Store.greetingState(ctx)))
         }
     }
 }

@@ -41,10 +41,11 @@ class WidgetRenderTest {
 
     @Before fun setUp() { Apps.factory = { FakeAppSource() } }
 
-    private fun place(kind: Kind, cfg: WidgetCfg?, sizeDp: Pair<Float, Float>, theme: ResolvedTheme = ResolvedTheme.ESCURO): Pair<Int, View> {
+    private fun place(kind: Kind, cfg: WidgetCfg?, sizeDp: Pair<Float, Float>, theme: ResolvedTheme = ResolvedTheme.ESCURO, greet: GreetingState = GreetingState(null)): Pair<Int, View> {
         val mgr = AppWidgetManager.getInstance(ctx)
         val sam = shadowOf(mgr)
         val layout = when {
+            kind.saudacao -> R.layout.widget_saudacao
             kind.frase -> R.layout.widget_frase
             cfg?.pkg == null -> R.layout.widget_empty
             kind.wide -> R.layout.widget_2x1
@@ -54,8 +55,8 @@ class WidgetRenderTest {
         mgr.updateAppWidgetOptions(id, android.os.Bundle().apply {
             putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, arrayListOf(android.util.SizeF(sizeDp.first, sizeDp.second)))
         })
-        val rv = WidgetRenderer.render(ctx, id, cfg, kind, theme)
-        mgr.updateAppWidget(id, rv)
+        val rv = WidgetRenderer.render(ctx, id, cfg, kind, theme, greet)
+        // apply() direto: o shadow do AppWidgetManager pode falhar no reapply (reciclagem).
         val view = rv.apply(ctx, android.widget.FrameLayout(ctx))
         val w = (sizeDp.first * dp).toInt(); val h = (sizeDp.second * dp).toInt()
         view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
@@ -100,10 +101,11 @@ class WidgetRenderTest {
         Kind.Lock1x1 to (68f to 68f), Kind.Lock2x1 to (154f to 68f),
         Kind.Home1x1 to (72f to 72f), Kind.Home2x1 to (160f to 72f),
         Kind.LockFrase to (154f to 68f), Kind.HomeFrase to (160f to 72f),
+        Kind.LockSaudacao to (154f to 68f), Kind.HomeSaudacao to (160f to 72f),
     )
 
     @Test fun allWidgets_applyDrawAndClick() {
-        for ((kind, size) in sizes.filterKeys { !it.frase }) {
+        for ((kind, size) in sizes.filterKeys { !it.frase && !it.saudacao }) {
             val tag = kind.name.lowercase()
             for ((suffix, pkg, mono) in listOf(
                 Triple("spotify", "com.spotify.music", false), Triple("maps_mono", "com.google.android.apps.maps", true),
@@ -145,7 +147,7 @@ class WidgetRenderTest {
             "photo" to WidgetCfg("com.spotify.music", false, photo),
         )
         for (theme in ResolvedTheme.entries) {
-            for ((kind, size) in sizes.filterKeys { !it.frase }) {
+            for ((kind, size) in sizes.filterKeys { !it.frase && !it.saudacao }) {
                 for ((suffix, cfg) in variants) {
                     val (_, v) = place(kind, cfg, size, theme)
                     val icon = v.findViewById<ImageView>(R.id.icon)
@@ -253,5 +255,108 @@ class WidgetRenderTest {
         assertEquals(null, Store.get(ctx, 7))
         assertEquals(null, Store.get(ctx, 8))
         Store.setTheme(ctx, ThemeMode.SISTEMA)
+    }
+
+
+    @Test fun greetingWordsAtHourBoundaries() {
+        val cases = listOf(
+            0 to "Boa noite", 4 to "Boa noite",
+            4 to "Boa noite", // 4:59 same hour
+            5 to "Bom dia", 11 to "Bom dia",
+            12 to "Boa tarde", 17 to "Boa tarde",
+            18 to "Boa noite", 23 to "Boa noite",
+        )
+        for ((h, word) in cases) {
+            assertEquals("hora $h", word, greetingWord(h))
+        }
+        // textos com e sem nome, nos limites pedidos
+        fun at(h: Int, m: Int) = java.time.LocalDateTime.of(2026, 12, 4, h, m)
+        val edges = listOf(
+            at(4, 59) to "Boa noite, Igor",
+            at(5, 0) to "Bom dia, Igor",
+            at(11, 59) to "Bom dia, Igor",
+            at(12, 0) to "Boa tarde, Igor",
+            at(17, 59) to "Boa tarde, Igor",
+            at(18, 0) to "Boa noite, Igor",
+        )
+        for ((t, expected) in edges) {
+            assertEquals("$t", expected, greetingText(t.hour, "Igor Barros"))
+            assertEquals(expected.substringBefore(","), greetingText(t.hour, null).trimEnd('!'))
+        }
+        assertEquals("Bom dia!", greetingText(8, null))
+        assertEquals("Bom dia!", greetingText(8, "  "))
+        assertEquals("Boa tarde, Maria", greetingText(15, "Maria Fernanda das Dores"))
+        // próximo alarme
+        val z = java.time.ZoneId.systemDefault()
+        fun nextH(t: java.time.LocalDateTime) = java.time.Instant.ofEpochMilli(GreetingAlarms.nextBoundaryMillis(t)).atZone(z).toLocalDateTime()
+        assertEquals(at(5, 0), nextH(at(4, 59)))
+        assertEquals(at(12, 0), nextH(at(5, 0)))
+        assertEquals(at(12, 0), nextH(at(11, 59)))
+        assertEquals(at(18, 0), nextH(at(12, 0)))
+        assertEquals(at(18, 0), nextH(at(17, 59)))
+        assertEquals(java.time.LocalDateTime.of(2026, 12, 5, 5, 0), nextH(at(18, 0)))
+    }
+
+    @Test fun saudacaoWidgets_applyAllThemesNoClip() {
+        val moments = listOf(
+            java.time.LocalDateTime.of(2026, 12, 4, 4, 59) to "noite_459",
+            java.time.LocalDateTime.of(2026, 12, 4, 5, 0) to "dia_500",
+            java.time.LocalDateTime.of(2026, 12, 4, 11, 59) to "dia_1159",
+            java.time.LocalDateTime.of(2026, 12, 4, 12, 0) to "tarde_1200",
+            java.time.LocalDateTime.of(2026, 12, 4, 17, 59) to "tarde_1759",
+            java.time.LocalDateTime.of(2026, 12, 4, 18, 0) to "noite_1800",
+        )
+        val names = listOf("Igor", "Maximiliano", "Alexandrina da Silva", null)
+        for (theme in ResolvedTheme.entries) {
+            for ((kind, size) in sizes.filterKeys { it.saudacao }) {
+                for ((at, tag) in moments) {
+                    for (name in names) {
+                        val greet = GreetingState(name, at)
+                        val (_, v) = place(kind, null, size, theme, greet)
+                        v.measure(android.view.View.MeasureSpec.makeMeasureSpec((size.first * dp).toInt(), android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec((size.second * dp).toInt(), android.view.View.MeasureSpec.EXACTLY))
+                        v.layout(0, 0, (size.first * dp).toInt(), (size.second * dp).toInt())
+                        val tv = v.findViewById<TextView>(R.id.greeting)
+                        assertEquals(greet.text, tv.text.toString())
+                        assertTrue("não está centralizado", tv.gravity and Gravity.CENTER_HORIZONTAL != 0)
+                        val lay = tv.layout
+                        assertNotNull(lay)
+                        val availH = tv.height - tv.paddingTop - tv.paddingBottom
+                        val availW = tv.width - tv.paddingLeft - tv.paddingRight
+                        val inset = ((14 + 8) * dp).toInt()
+                        val slack = dp
+                        var origin = 0
+                        var walk: View? = tv
+                        while (walk != null && walk !== v) {
+                            origin += walk.left
+                            walk = walk.parent as? View
+                        }
+                        assertTrue("saudação cortada verticalmente ${lay.height} > $availH theme=$theme $tag $name", lay.height <= availH + 1)
+                        assertEquals("reticências ou texto cortado $tag $name", greet.text.length, lay.getLineEnd(lay.lineCount - 1))
+                        for (line in 0 until lay.lineCount) {
+                            assertEquals(0, lay.getEllipsisCount(line))
+                            assertTrue("linha $line maior que a área $availW: ${lay.getLineWidth(line)}", lay.getLineWidth(line) <= availW + slack)
+                            val left = origin + tv.paddingLeft + lay.getLineLeft(line)
+                            val right = origin + tv.paddingLeft + lay.getLineRight(line)
+                            assertTrue("cola na esquerda $left inset=$inset $tag", left + slack >= inset)
+                            assertTrue("cola na direita w=${v.width} right=$right $tag $name", v.width - right + slack >= inset)
+                        }
+                        val sp = tv.textSize / ctx.resources.displayMetrics.scaledDensity
+                        assertTrue("tamanho $sp fora de 7–13sp", sp in 6.5f..13.5f)
+                        // cliques abrem o app
+                        if (theme == ResolvedTheme.ESCURO && name == "Igor") {
+                            v.findViewById<View>(R.id.root).performClick()
+                            val started = shadowOf(ctx as Application).nextStartedActivity
+                            assertEquals(MainActivity::class.java.name, started.component!!.className)
+                        }
+                        val shortTag = if (name == null) "anon" else if (name.length > 8) "longo" else "igor"
+                        if (name == null || name == "Igor" || name.startsWith("Maximiliano") || name.startsWith("Alexandrina")) {
+                            if (name == "Igor" || (name == null && tag.endsWith("500")) || (name != null && name.startsWith("Alexandrina") && tag == "dia_500") || (name != null && name.startsWith("Maximiliano") && tag == "tarde_1200")) {
+                                shot(v, size, kind.home, "sauda_${theme.name.lowercase()}_${kind.name.lowercase()}_${tag}_$shortTag", theme)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

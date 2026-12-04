@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- Só apps com ícone de launcher (sem QUERY_ALL_PACKAGES). -->
     <queries>
         <intent>
@@ -10,6 +13,7 @@
     </queries>
 
     <application
+        android:name=".AtalhosApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -90,6 +94,32 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_home_frase" />
+        </receiver>
+
+        <receiver android:name=".LockSaudacao2x1" android:exported="true" android:label="@string/widget_lock_saudacao">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_saudacao" />
+            <meta-data android:name="widgetStyle" android:value="complication" />
+        </receiver>
+        <receiver android:name=".HomeSaudacao2x1" android:exported="true" android:label="@string/widget_home_saudacao">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_home_saudacao" />
+        </receiver>
+
+        <receiver android:name=".GreetingReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+                <action android:name="com.igor.atalhos.GREETING_TICK" />
+            </intent-filter>
         </receiver>
     </application>
 </manifest>

@@ -9,6 +9,8 @@
     <string name="widget_home_2x1">Atalho · tela inicial (2x1)</string>
     <string name="widget_lock_frase">Frase · bloqueio (2x1)</string>
     <string name="widget_home_frase">Frase · tela inicial (2x1)</string>
+    <string name="widget_lock_saudacao">Saudação · bloqueio (2x1)</string>
+    <string name="widget_home_saudacao">Saudação · tela inicial (2x1)</string>
     <string name="tap_to_choose">Toque para escolher</string>
     <string name="tap_to_write">Toque para escrever</string>
 </resources>
