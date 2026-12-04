@@ -13,7 +13,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -29,13 +28,28 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { tick++ } }
         setContent {
-            AtalhosTheme {
-                val t = tick
-                val rows by produceState(emptyList<WidgetRow>(), t) { value = loadRows() }
+            val t = tick
+            val mode by produceState(ThemeMode.SISTEMA, t) { value = Store.theme(this@MainActivity) }
+            AtalhosTheme(mode) {
+                val rows by produceState(emptyList<WidgetRow>(), t, mode) { value = loadRows(mode) }
                 MainContent(
                     rows = rows,
+                    theme = mode,
+                    onTheme = { m ->
+                        lifecycleScope.launch {
+                            Store.setTheme(this@MainActivity, m)
+                            Widgets.updateAll(this@MainActivity)
+                            tick++
+                        }
+                    },
                     onChange = { id ->
                         startActivity(Intent(this, PickerActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+                    },
+                    onChangeIcon = { id ->
+                        startActivity(Intent(this, IconPickerActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+                    },
+                    onEditFrase = { id ->
+                        startActivity(Intent(this, FraseActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
                     },
                     onMono = { id, mono ->
                         lifecycleScope.launch {
@@ -64,13 +78,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private suspend fun loadRows(): List<WidgetRow> = withContext(Dispatchers.Default) {
+    private suspend fun loadRows(mode: ThemeMode): List<WidgetRow> = withContext(Dispatchers.Default) {
         val src = Apps.source(this@MainActivity)
+        val theme = mode.resolve(isNight(this@MainActivity))
         Widgets.placed(this@MainActivity).map { (id, kind) ->
             val cfg = Store.get(this@MainActivity, id)
-            val label = cfg?.let { src.label(it.pkg) }
-            val icon = cfg?.let { WidgetRenderer.loadIcon(src.icon(it.pkg), false, 96) }?.asImageBitmap()
-            WidgetRow(id, kind.title, label, icon, cfg?.mono ?: false)
+            val label = cfg?.pkg?.let { src.label(it) }
+            val icon = cfg?.let { WidgetRenderer.iconBitmap(this@MainActivity, it, theme, 96) }?.asImageBitmap()
+            WidgetRow(id, kind.title, label, icon, cfg?.mono ?: false, kind.frase, cfg?.frase)
         }
     }
 }

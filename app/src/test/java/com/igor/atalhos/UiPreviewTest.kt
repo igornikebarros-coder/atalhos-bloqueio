@@ -27,14 +27,14 @@ class UiPreviewTest {
 
     private fun items() = src.launchables().map { AppItem(it.pkg, it.label, src.icon(it.pkg)!!.toBitmap(96, 96).asImageBitmap()) }
 
-    private fun shoot(file: String, content: @Composable () -> Unit) {
+    private fun shoot(file: String, mode: ThemeMode = ThemeMode.CLARO, wDp: Int = 411, hDp: Int = 891, content: @Composable () -> Unit) {
         val c = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val a = c.get()
-        a.setContent { AtalhosTheme { content() } }
+        a.setContent { AtalhosTheme(mode) { content() } }
         c.resume()
         shadowOf(android.os.Looper.getMainLooper()).idle()
         val d = a.resources.displayMetrics.density
-        val w = (411 * d).toInt(); val h = (891 * d).toInt()
+        val w = (wDp * d).toInt(); val h = (hDp * d).toInt()
         val view = a.findViewById<View>(android.R.id.content)
         view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
         view.layout(0, 0, w, h)
@@ -53,15 +53,41 @@ class UiPreviewTest {
         PickerContent("Bloqueio 1x1", items(), null, true, {}, {}, {}, initialQuery = "goo")
     }
 
-    @Test fun mainPreview() = shoot("3_main.png") {
+    @Test fun mainPreview() = shoot("3_main.png", hDp = 1100) {
         val it = items()
         MainContent(
             rows = listOf(
                 WidgetRow(11, "Bloqueio 1x1", "Spotify", it[0].icon, false),
                 WidgetRow(12, "Bloqueio 2x1", "Maps", it[2].icon, true),
+                WidgetRow(14, "Frase · bloqueio 2x1", null, null, false, isFrase = true, frase = "Bom dia"),
                 WidgetRow(13, "Tela inicial 2x1", null, null, false),
             ),
-            onChange = {}, onMono = { _, _ -> }, onLockSettings = {}, onPinHome = {},
+            theme = ThemeMode.CLARO,
+            onTheme = {},
+            onChange = {},
+            onChangeIcon = {},
+            onEditFrase = {},
+            onMono = { _, _ -> },
+            onLockSettings = {},
+            onPinHome = {},
         )
+    }
+
+    @Test fun iconPickerPreview() = shoot("5_icon_picker.png", hDp = 1600) {
+        val it = items()
+        IconPickerContent(
+            subtitle = "Spotify",
+            appIcon = it[0].icon,
+            selected = "sym:music",
+            mono = false,
+            onMono = {},
+            onSelect = {},
+            onPickPhoto = {},
+            onBack = {},
+        )
+    }
+
+    @Test fun fraseEditorPreview() = shoot("6b_frase_editor.png") {
+        FraseEditorContent("Frase · bloqueio 2x1", "A vida é feita de pequenos momentos.", {}, {}, {})
     }
 }

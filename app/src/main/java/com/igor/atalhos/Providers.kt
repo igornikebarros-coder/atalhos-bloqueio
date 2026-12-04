@@ -9,7 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-abstract class ShortcutProvider(private val wide: Boolean, private val home: Boolean) : AppWidgetProvider() {
+abstract class ShortcutProvider(val kind: Kind) : AppWidgetProvider() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) = refresh(context, mgr, ids)
@@ -28,7 +28,8 @@ abstract class ShortcutProvider(private val wide: Boolean, private val home: Boo
         val pr = goAsync()
         scope.launch {
             try {
-                ids.forEach { mgr.updateAppWidget(it, WidgetRenderer.render(app, it, Store.get(app, it), wide, home)) }
+                val theme = Store.theme(app).resolve(isNight(app))
+                ids.forEach { mgr.updateAppWidget(it, WidgetRenderer.render(app, it, Store.get(app, it), kind, theme)) }
             } finally {
                 pr?.finish()
             }
@@ -36,17 +37,27 @@ abstract class ShortcutProvider(private val wide: Boolean, private val home: Boo
     }
 }
 
-class LockShortcut1x1 : ShortcutProvider(wide = false, home = false)
-class LockShortcut2x1 : ShortcutProvider(wide = true, home = false)
-class HomeShortcut1x1 : ShortcutProvider(wide = false, home = true)
-class HomeShortcut2x1 : ShortcutProvider(wide = true, home = true)
+class LockShortcut1x1 : ShortcutProvider(Kind.Lock1x1)
+class LockShortcut2x1 : ShortcutProvider(Kind.Lock2x1)
+class HomeShortcut1x1 : ShortcutProvider(Kind.Home1x1)
+class HomeShortcut2x1 : ShortcutProvider(Kind.Home2x1)
+class LockFrase2x1 : ShortcutProvider(Kind.LockFrase)
+class HomeFrase2x1 : ShortcutProvider(Kind.HomeFrase)
 
 /** Tipos de widget do app. */
-enum class Kind(val provider: Class<out ShortcutProvider>, val wide: Boolean, val home: Boolean, val title: String) {
-    Lock1x1(LockShortcut1x1::class.java, false, false, "Bloqueio 1x1"),
-    Lock2x1(LockShortcut2x1::class.java, true, false, "Bloqueio 2x1"),
-    Home1x1(HomeShortcut1x1::class.java, false, true, "Tela inicial 1x1"),
-    Home2x1(HomeShortcut2x1::class.java, true, true, "Tela inicial 2x1"),
+enum class Kind(
+    val provider: Class<out AppWidgetProvider>,
+    val wide: Boolean,
+    val home: Boolean,
+    val frase: Boolean,
+    val title: String,
+) {
+    Lock1x1(LockShortcut1x1::class.java, false, false, false, "Bloqueio 1x1"),
+    Lock2x1(LockShortcut2x1::class.java, true, false, false, "Bloqueio 2x1"),
+    Home1x1(HomeShortcut1x1::class.java, false, true, false, "Tela inicial 1x1"),
+    Home2x1(HomeShortcut2x1::class.java, true, true, false, "Tela inicial 2x1"),
+    LockFrase(LockFrase2x1::class.java, true, false, true, "Frase · bloqueio 2x1"),
+    HomeFrase(HomeFrase2x1::class.java, true, true, true, "Frase · tela inicial 2x1"),
 }
 
 object Widgets {
@@ -62,7 +73,16 @@ object Widgets {
     /** Atualiza um widget com a configuração salva. */
     suspend fun update(ctx: Context, id: Int, cfg: WidgetCfg? = null) {
         val kind = kindOf(ctx, id) ?: return
-        val rv = WidgetRenderer.render(ctx, id, cfg ?: Store.get(ctx, id), kind.wide, kind.home)
+        val theme = Store.theme(ctx).resolve(isNight(ctx))
+        val rv = WidgetRenderer.render(ctx, id, cfg ?: Store.get(ctx, id), kind, theme)
         AppWidgetManager.getInstance(ctx).updateAppWidget(id, rv)
+    }
+
+    suspend fun updateAll(ctx: Context) {
+        val theme = Store.theme(ctx).resolve(isNight(ctx))
+        val mgr = AppWidgetManager.getInstance(ctx)
+        placed(ctx).forEach { (id, kind) ->
+            mgr.updateAppWidget(id, WidgetRenderer.render(ctx, id, Store.get(ctx, id), kind, theme))
+        }
     }
 }

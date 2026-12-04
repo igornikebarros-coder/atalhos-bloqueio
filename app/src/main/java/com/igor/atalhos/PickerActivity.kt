@@ -10,13 +10,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.setValue
-import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.setValue
 
 /** Configuração do widget (chamada pelo launcher / One UI) e troca de app a partir do widget vazio. */
 class PickerActivity : ComponentActivity() {
@@ -25,7 +25,6 @@ class PickerActivity : ComponentActivity() {
         enableEdgeToEdge()
         val id = intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
             ?: AppWidgetManager.INVALID_APPWIDGET_ID
-        // Cancelado por padrão: se o usuário voltar, o widget não é criado.
         setResult(Activity.RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID) {
             finish()
@@ -33,7 +32,8 @@ class PickerActivity : ComponentActivity() {
         }
         val kindTitle = Widgets.kindOf(this, id)?.title ?: "Widget"
         setContent {
-            AtalhosTheme {
+            val mode by produceState(ThemeMode.SISTEMA) { value = Store.theme(this@PickerActivity) }
+            AtalhosTheme(mode) {
                 val apps by produceState<List<AppItem>?>(null) { value = loadApps() }
                 val cfg by produceState<WidgetCfg?>(null) { value = Store.get(this@PickerActivity, id) }
                 var mono by androidx.compose.runtime.remember(cfg) { mutableStateOf(cfg?.mono ?: false) }
@@ -52,7 +52,8 @@ class PickerActivity : ComponentActivity() {
 
     private fun choose(id: Int, pkg: String, mono: Boolean) {
         lifecycleScope.launch {
-            val cfg = WidgetCfg(pkg, mono)
+            val prev = Store.get(this@PickerActivity, id)
+            val cfg = (prev ?: WidgetCfg()).copy(pkg = pkg, mono = mono)
             Store.set(this@PickerActivity, id, cfg)
             Widgets.update(this@PickerActivity, id, cfg)
             setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))

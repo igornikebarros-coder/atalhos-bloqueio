@@ -66,5 +66,30 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_home_2x1" />
         </receiver>
+
+        <activity android:name=".IconPickerActivity" android:exported="false" android:label="@string/icon_picker_title" />
+        <activity android:name=".CropActivity" android:exported="false" android:label="Recortar foto" />
+        <activity android:name=".FraseActivity" android:exported="true" android:label="@string/frase_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver android:name=".LockFrase2x1" android:exported="true" android:label="@string/widget_lock_frase">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_frase" />
+            <meta-data android:name="widgetStyle" android:value="complication" />
+            <meta-data android:name="android.appwidget.provider.semConfigureActivity" android:value="com.igor.atalhos.FraseActivity" />
+        </receiver>
+        <receiver android:name=".HomeFrase2x1" android:exported="true" android:label="@string/widget_home_frase">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_home_frase" />
+        </receiver>
     </application>
 </manifest>
