@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:initialLayout="@layout/widget_frase"
+    android:previewLayout="@layout/widget_frase"
+    android:minWidth="110dp" android:minHeight="40dp"
+    android:targetCellWidth="2" android:targetCellHeight="1"
+    android:resizeMode="none"
+    android:updatePeriodMillis="0"
+    android:configure="com.igor.atalhos.FraseActivity"
+    android:widgetCategory="home_screen"
+    app:targetHost="lock_and_aod"
+    app:widgetSize="small"
+    app:widgetStyle="monotone"
+    app:configureLockScreen="com.igor.atalhos.FraseActivity" />
