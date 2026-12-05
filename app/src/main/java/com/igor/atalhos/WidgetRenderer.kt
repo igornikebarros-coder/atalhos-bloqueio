@@ -20,7 +20,7 @@ import androidx.core.net.toUri
 
 /** Monta os RemoteViews. Só usa chamadas seguras em RemoteViews (nada de setInt em métodos não remotáveis). */
 object WidgetRenderer {
-    const val ICON_PX = 128
+    const val ICON_PX = 192
     private const val PICK_REQUEST_OFFSET = 1_000_000
     private const val ACCENT = 0xFF0B7A5B.toInt()
 
@@ -171,29 +171,16 @@ object WidgetRenderer {
         return out
     }
 
-    /** Ícone pequeno (evita estourar o limite de memória dos RemoteViews). */
+    /** Ícone pequeno (evita estourar o limite de memória dos RemoteViews). Mono funciona para qualquer app (ver IconMono). */
     fun loadIcon(d: Drawable?, mono: Boolean, px: Int, tint: Int = Color.WHITE): Bitmap? {
         d ?: return null
-        val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
         if (!mono) {
+            val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+            (d as? android.graphics.drawable.BitmapDrawable)?.isFilterBitmap = true
             d.setBounds(0, 0, px, px)
             d.draw(Canvas(out))
             return out
         }
-        val layer: Drawable = if (d is AdaptiveIconDrawable) {
-            (if (Build.VERSION.SDK_INT >= 33) d.monochrome else null) ?: d.foreground ?: d
-        } else d
-        val tmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-        if (d is AdaptiveIconDrawable) {
-            val o = px / 4
-            layer.setBounds(-o, -o, px + o, px + o)
-        } else {
-            layer.setBounds(0, 0, px, px)
-        }
-        layer.draw(Canvas(tmp))
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { colorFilter = PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_IN) }
-        Canvas(out).drawBitmap(tmp, 0f, 0f, paint)
-        tmp.recycle()
-        return out
+        return IconMono.tinted(IconMono.alphaMask(d, px), px, tint)
     }
 }

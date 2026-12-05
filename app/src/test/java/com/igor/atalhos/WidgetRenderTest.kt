@@ -116,7 +116,7 @@ class WidgetRenderTest {
                 val icon = v.findViewById<ImageView>(R.id.icon)
                 assertNotNull(icon)
                 val bmp = (icon.drawable as BitmapDrawable).bitmap
-                assertTrue("ícone pequeno demais", bmp.width in 1..256 && bmp.byteCount < 200_000)
+                assertTrue("ícone fora do tamanho", bmp.width in 1..256 && bmp.byteCount < 200_000)
                 if (kind.wide) {
                     val label = v.findViewById<TextView>(R.id.label)
                     assertEquals(FakeAppSource().label(pkg), label.text.toString())
@@ -396,5 +396,56 @@ class WidgetRenderTest {
                 }
             }
         }
+    }
+    private fun alphaFraction(b: Bitmap, thr: Int = 128): Double {
+        var c = 0
+        for (x in 0 until b.width) for (y in 0 until b.height) if (Color.alpha(b.getPixel(x, y)) > thr) c++
+        return c.toDouble() / (b.width * b.height)
+    }
+
+    /** Ícone original e monocromático de qualquer tipo de ícone, em bloqueio e tela inicial, via RemoteViews.apply. */
+    @Test fun originalAndMonochromeIconsForAllIconTypes() {
+        val fx = IconFixtureSource()
+        Apps.factory = { fx }
+        try {
+            for ((kind, size) in sizes.filterKeys { !it.frase && !it.saudacao }) {
+                for (it in fx.items) {
+                    for (mono in listOf(false, true)) {
+                        val theme = if (kind.home) ResolvedTheme.AMOLED else ResolvedTheme.ESCURO
+                        val (_, v) = place(kind, WidgetCfg(it.pkg, mono), size, theme)
+                        val icon = v.findViewById<ImageView>(R.id.icon)
+                        val bmp = (icon.drawable as BitmapDrawable).bitmap
+                        val tag = "${kind.name} ${it.kind} mono=$mono"
+                        assertTrue("$tag: tamanho ${bmp.width}", bmp.width == WidgetRenderer.ICON_PX && bmp.byteCount < 200_000)
+                        val cov = alphaFraction(bmp)
+                        if (mono) {
+                            assertTrue("$tag: monocromático vazio ($cov)", cov > 0.02)
+                            assertTrue("$tag: monocromático virou bloco cheio ($cov)", cov < 0.55)
+                            var colored = 0
+                            for (x in 0 until bmp.width step 2) for (y in 0 until bmp.height step 2) {
+                                val p = bmp.getPixel(x, y)
+                                if (Color.alpha(p) > 200 && !(Color.red(p) > 250 && Color.green(p) > 250 && Color.blue(p) > 250)) colored++
+                            }
+                            assertEquals("$tag: não é uma cor só", 0, colored)
+                        } else {
+                            assertTrue("$tag: ícone original vazio ($cov)", cov > 0.4)
+                            // tem cor própria, não é branco/preto liso
+                            val c = bmp.getPixel(bmp.width / 2, (bmp.height * 0.12f).toInt())
+                            assertTrue("$tag: sem cor de fundo do app", Color.alpha(c) > 200 && !(Color.red(c) > 245 && Color.green(c) > 245 && Color.blue(c) > 245 && it.kind != "adaptive_multi"))
+                        }
+                        v.findViewById<View>(R.id.root).performClick()
+                        assertEquals(it.pkg, shadowOf(ctx as Application).nextStartedActivity.component!!.packageName)
+                        // fundo do bloqueio continua transparente
+                        if (!kind.home) {
+                            val bg = v.background
+                            assertTrue("$tag: bloqueio pintado", bg == null || (bg is ColorDrawable && Color.alpha(bg.color) == 0))
+                        }
+                        if (kind == Kind.Lock1x1 || kind == Kind.Home1x1) {
+                            shot(v, size, kind.home, "ic_${kind.name.lowercase()}_${it.kind}_${if (mono) "mono" else "orig"}", theme)
+                        }
+                    }
+                }
+            }
+        } finally { Apps.factory = { FakeAppSource() } }
     }
 }
