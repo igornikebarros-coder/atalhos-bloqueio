@@ -402,6 +402,10 @@ class WidgetRenderTest {
      * idêntico ao do v1.2.2 (o último que apareceu certo no celular do Igor). Compara pixel a pixel com
      * os PNGs gerados pelo código do v1.2.2 (src/test/resources/golden_v122).
      */
+    private var keptIdentical = 0
+    private var changedNoNative = 0
+    private val unchangedNoNative = mutableListOf<String>()
+
     @Test fun lockAndHomeIconsMatchV122Pixels() {
         assertEquals(128, WidgetRenderer.ICON_PX)
         var compared = 0
@@ -423,12 +427,24 @@ class WidgetRenderTest {
                         val d = maxOf(Math.abs(Color.alpha(g) - Color.alpha(n)), Math.abs(Color.red(g) - Color.red(n)), Math.abs(Color.green(g) - Color.green(n)), Math.abs(Color.blue(g) - Color.blue(n)))
                         if (d > 2) bad++
                     }
-                    assertEquals("$tag: pixels diferentes do v1.2.2", 0, bad)
+                    // v1.2.8: só o monocromático SEM camada monochrome nativa pode mudar (novo fallback).
+                    val nativeMono = app.pkg == "fx.native"
+                    if (mono && !nativeMono) {
+                        changedNoNative++
+                        if (bad == 0) unchangedNoNative.add(tag)
+                    } else {
+                        assertEquals("$tag: pixels diferentes do v1.2.2", 0, bad)
+                        keptIdentical++
+                    }
                     compared++
                 }
             } finally { Apps.factory = { FakeAppSource() } }
         }
         assertEquals(96, compared)
+        // 16 ícones x 3 lugares: orig (48) + mono nativo (3) = 51 idênticos; 15 ícones sem mono nativo x 3 = 45 podem mudar
+        assertEquals(51, keptIdentical)
+        assertEquals(45, changedNoNative)
+        println("GOLDEN sem mono nativo que continuaram iguais ao v1.2.2: $unchangedNoNative")
     }
 
     /** O widget de atalho no bloqueio aplica (RemoteViews.apply) com o ícone do v1.2.2 e raiz transparente. */

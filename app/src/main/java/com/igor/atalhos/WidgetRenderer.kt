@@ -215,9 +215,30 @@ object WidgetRenderer {
             d.draw(Canvas(out))
             return out
         }
-        val layer: Drawable = if (d is AdaptiveIconDrawable) {
-            (if (Build.VERSION.SDK_INT >= 33) d.monochrome else null) ?: d.foreground ?: d
-        } else d
+        val adaptive = d is AdaptiveIconDrawable
+        val native: Drawable? = if (d is AdaptiveIconDrawable && Build.VERSION.SDK_INT >= 33) d.monochrome else null
+        if (native != null) {
+            // Camada monochrome nativa: exatamente como no v1.2.2.
+            return legacyMono(d, native!!, px, tint)
+        }
+        val layer: Drawable = if (d is AdaptiveIconDrawable) d.foreground ?: d else d
+        val tmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        if (adaptive) {
+            val o = px / 4
+            layer.setBounds(-o, -o, px + o, px + o)
+        } else {
+            layer.setBounds(0, 0, px, px)
+        }
+        layer.draw(Canvas(tmp))
+        val p = IntArray(px * px)
+        tmp.getPixels(p, 0, px, 0, 0, px, px)
+        tmp.recycle()
+        return MonoFallback.tinted(MonoFallback.mask(p, px, px), px, px, tint)
+    }
+
+    /** Caminho monocromático do v1.2.2 (usado quando existe camada monochrome nativa). */
+    private fun legacyMono(d: Drawable, layer: Drawable, px: Int, tint: Int): Bitmap {
+        val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
         val tmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
         if (d is AdaptiveIconDrawable) {
             val o = px / 4
