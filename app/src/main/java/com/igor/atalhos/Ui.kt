@@ -100,6 +100,8 @@ data class WidgetRow(
     val frase: String? = null,
     val isSaudacao: Boolean = false,
     val greeting: String? = null,
+    val isYear: Boolean = false,
+    val yearText: String? = null,
 )
 
 @Composable
@@ -466,6 +468,7 @@ fun MainContent(
                         Column(Modifier.weight(1f)) {
                             val title = when {
                                 r.isSaudacao -> r.greeting ?: "Saudação"
+                                r.isYear -> r.yearText ?: "Progresso do ano"
                                 r.isFrase -> r.frase?.ifBlank { null } ?: "Nenhuma frase ainda"
                                 else -> r.label ?: "Nenhum app escolhido"
                             }
@@ -475,6 +478,7 @@ fun MainContent(
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         when {
+                            r.isYear -> Text("Atualiza todo dia à meia-noite.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                             r.isSaudacao -> Text("Atualiza de manhã, à tarde e à noite.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                             r.isFrase -> FilledTonalButton(onClick = { onEditFrase(r.id) }) { Text(if (r.frase.isNullOrBlank()) "Escrever" else "Editar frase") }
                             else -> {
@@ -485,7 +489,7 @@ fun MainContent(
                             }
                         }
                     }
-                    if (!r.isFrase && !r.isSaudacao) {
+                    if (!r.isFrase && !r.isSaudacao && !r.isYear) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Ícone monocromático", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             Switch(checked = r.mono, enabled = r.label != null, onCheckedChange = { onMono(r.id, it) })

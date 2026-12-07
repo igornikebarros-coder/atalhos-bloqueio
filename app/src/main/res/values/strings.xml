@@ -11,6 +11,8 @@
     <string name="widget_home_frase">Frase · tela inicial (2x1)</string>
     <string name="widget_lock_saudacao">Saudação · bloqueio (2x1)</string>
     <string name="widget_home_saudacao">Saudação · tela inicial (2x1)</string>
+    <string name="widget_lock_year">Progresso do ano · bloqueio (2x1)</string>
+    <string name="widget_home_year">Progresso do ano · tela inicial (2x2)</string>
     <string name="tap_to_choose">Toque para escolher</string>
     <string name="tap_to_write">Toque para escrever</string>
 </resources>

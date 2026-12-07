@@ -136,7 +136,7 @@ class MainActivity : ComponentActivity() {
             val cfg = Store.get(this@MainActivity, id)
             val label = cfg?.pkg?.let { src.label(it) }
             val icon = cfg?.let { WidgetRenderer.iconBitmap(this@MainActivity, it, theme, 96) }?.asImageBitmap()
-            WidgetRow(id, kind.title, label, icon, cfg?.mono ?: false, kind.frase, cfg?.frase, kind.saudacao, if (kind.saudacao) greet.text else null)
+            WidgetRow(id, kind.title, label, icon, cfg?.mono ?: false, kind.frase, cfg?.frase, kind.saudacao, if (kind.saudacao) greet.text else null, kind.year, if (kind.year) yearProgress(When.now().toLocalDate()).lockText else null)
         }
     }
 

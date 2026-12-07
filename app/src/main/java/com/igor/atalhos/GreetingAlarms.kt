@@ -60,5 +60,45 @@ class AtalhosApp : android.app.Application() {
         super.onCreate()
         Auth.listen(this)
         GreetingAlarms.schedule(this)
+        YearAlarms.schedule(this)
+    }
+}
+
+/** Agenda a atualização diária do "Progresso do ano" logo depois da meia-noite (inexata, sem alarme exato). */
+object YearAlarms {
+    const val ACTION = "com.igor.atalhos.YEAR_TICK"
+    private const val REQ = 43
+    private const val WINDOW_MS = 10 * 60 * 1000L
+
+    fun schedule(ctx: Context, now: LocalDateTime = When.now()) {
+        val app = ctx.applicationContext
+        val am = app.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pi = PendingIntent.getBroadcast(
+            app, REQ,
+            Intent(app, YearReceiver::class.java).setAction(ACTION),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        am.setWindow(AlarmManager.RTC, nextMidnightMillis(now), WINDOW_MS, pi)
+    }
+
+    /** Próxima meia-noite (00:00:30 do dia seguinte), no fuso atual. */
+    fun nextMidnightMillis(now: LocalDateTime = When.now()): Long =
+        now.toLocalDate().plusDays(1).atStartOfDay().plusSeconds(30).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+}
+
+class YearReceiver : BroadcastReceiver() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    override fun onReceive(context: Context, intent: Intent?) {
+        val app = context.applicationContext
+        val pr = goAsync()
+        scope.launch {
+            try {
+                Widgets.updateAll(app)
+                YearAlarms.schedule(app)
+            } finally {
+                pr?.finish()
+            }
+        }
     }
 }

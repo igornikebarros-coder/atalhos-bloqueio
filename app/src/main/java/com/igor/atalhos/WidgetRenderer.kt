@@ -47,7 +47,9 @@ object WidgetRenderer {
     ): RemoteViews {
         val src = Apps.source(ctx)
         val rv: RemoteViews
-        if (kind.saudacao) {
+        if (kind.year) {
+            rv = yearViews(ctx, id, kind, theme)
+        } else if (kind.saudacao) {
             rv = RemoteViews(ctx.packageName, R.layout.widget_saudacao)
             rv.setTextViewText(R.id.greeting, greet.text)
             rv.setTextColor(R.id.greeting, fgColor(theme, kind.home))
@@ -90,6 +92,38 @@ object WidgetRenderer {
             rv.setTextColor(R.id.hint, fgColor(theme, kind.home))
             rv.setTextColor(R.id.plus, fgColor(theme, kind.home))
         }
+        return rv
+    }
+
+    private fun yearViews(ctx: Context, id: Int, kind: Kind, theme: ResolvedTheme): RemoteViews {
+        val yp = yearProgress(When.now().toLocalDate())
+        val open = Intent(ctx, MainActivity::class.java)
+            .setData("atalhos://year/$id".toUri())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val click = activity(ctx, PICK_REQUEST_OFFSET + id, open)
+        if (!kind.home) {
+            // Bloqueio: root transparente (blur nativo do One UI), tudo branco.
+            val rv = RemoteViews(ctx.packageName, R.layout.widget_year_lock)
+            rv.setTextViewText(R.id.year_text, yp.lockText)
+            rv.setTextColor(R.id.year_text, Color.WHITE)
+            rv.setImageViewBitmap(R.id.year_bar, YearDots.bar(600, 18, yp.dayOfYear / yp.daysInYear.toFloat(), Color.WHITE, 0x59FFFFFF))
+            rv.setContentDescription(R.id.root, "Progresso do ano: ${yp.lockText}")
+            rv.setOnClickPendingIntent(R.id.root, click)
+            return rv
+        }
+        val rv = RemoteViews(ctx.packageName, R.layout.widget_year_home)
+        val light = theme == ResolvedTheme.CLARO
+        val header = if (light) 0xFF5C5F66.toInt() else 0xFFB8B8B8.toInt()
+        val done = if (light) 0xFF1A1C1E.toInt() else Color.WHITE
+        val todo = if (light) 0xFFC9CCD4.toInt() else 0xFF3A3A3A.toInt()
+        rv.setTextViewText(R.id.year_label, yp.yearText)
+        rv.setTextViewText(R.id.year_percent, yp.percentText)
+        rv.setTextColor(R.id.year_label, header)
+        rv.setTextColor(R.id.year_percent, header)
+        rv.setImageViewBitmap(R.id.year_dots, YearDots.grid(600, 520, yp.daysInYear, yp.dayOfYear, done, todo))
+        rv.setContentDescription(R.id.root, "Progresso do ano ${yp.year}: ${yp.percentText}")
+        rv.setOnClickPendingIntent(R.id.root, click)
+        rv.setInt(R.id.root, "setBackgroundResource", bgRes(theme))
         return rv
     }
 

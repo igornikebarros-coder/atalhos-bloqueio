@@ -44,6 +44,8 @@ class LockEligibilityTest {
         LockWidget("LockSaudacao2x1", LockSaudacao2x1::class.java, "widget_lock_saudacao", "widget_lock_saudacao", null),
     )
 
+    private val yearLock = LockWidget("LockYear2x1", LockYear2x1::class.java, "widget_lock_year", "widget_lock_year", null)
+
     private fun stream(path: String): InputStream =
         javaClass.classLoader!!.getResourceAsStream(path) ?: error("recurso de teste ausente: $path")
 
@@ -148,7 +150,8 @@ class LockEligibilityTest {
         val golden = parse(stream("v1.2.2/AndroidManifest.xml"))
         val now = receivers(merged)
         val was = receivers(golden)
-        assertEquals("os 4 widgets de bloqueio do v1.2.2 devem continuar no manifesto", was.keys, now.keys)
+        assertEquals("os 4 widgets de bloqueio do v1.2.2 devem continuar no manifesto", was.keys, now.keys - yearLock.name)
+        assertTrue("novo provider de bloqueio do progresso do ano ausente", yearLock.name in now.keys)
         for (w in locks) {
             val a = now[w.name] ?: error("receiver ${w.name} sumiu do manifesto mesclado")
             val b = was[w.name]!!
@@ -194,5 +197,28 @@ class LockEligibilityTest {
                 .any { it.activityInfo.name == w.cls.name }
             assertTrue("${w.name}: não recebe APPWIDGET_UPDATE", hits)
         }
+    }
+    /** O novo provider de bloqueio (Progresso do ano, 2x1) copia a estrutura do provider de bloqueio da Saudação (que funciona). */
+    @Test fun newYearLockProviderCopiesWorkingLockSaudacaoStructure() {
+        val year = attrs(parse(currentProviderFile(yearLock.xml).inputStream()).documentElement)
+        val saud = attrs(parse(currentProviderFile("widget_lock_saudacao").inputStream()).documentElement)
+        // só os layouts diferem (conteúdo próprio)
+        val ignore = setOf("initialLayout", "previewLayout")
+        assertEquals(saud.filterKeys { it !in ignore }, year.filterKeys { it !in ignore })
+        assertEquals("monotone", year["widgetStyle"])
+        assertEquals("lock_and_aod", year["targetHost"])
+        assertEquals("small", year["widgetSize"])
+
+        val merged = receivers(parse(mergedManifestFile().inputStream()))
+        val a = merged[yearLock.name] ?: error("receiver ${yearLock.name} ausente")
+        val b = merged["LockSaudacao2x1"]!!
+        val metaA = receiverMeta(a).toMutableMap()
+        val metaB = receiverMeta(b).toMutableMap()
+        metaA.remove("android.appwidget.provider")
+        metaB.remove("android.appwidget.provider")
+        assertEquals(metaB, metaA)
+        assertEquals("complication", metaA["widgetStyle"])
+        assertEquals(receiverActions(b), receiverActions(a))
+        assertEquals("true", a.getAttribute("android:exported").ifEmpty { a.getAttribute("exported") })
     }
 }

@@ -32,6 +32,7 @@ abstract class ShortcutProvider(val kind: Kind) : AppWidgetProvider() {
                 val greet = Store.greetingState(app)
                 ids.forEach { mgr.updateAppWidget(it, WidgetRenderer.render(app, it, Store.get(app, it), kind, theme, greet)) }
                 if (kind.saudacao) GreetingAlarms.schedule(app)
+                if (kind.year) YearAlarms.schedule(app)
             } finally {
                 pr?.finish()
             }
@@ -47,6 +48,8 @@ class LockFrase2x1 : ShortcutProvider(Kind.LockFrase)
 class HomeFrase2x1 : ShortcutProvider(Kind.HomeFrase)
 class LockSaudacao2x1 : ShortcutProvider(Kind.LockSaudacao)
 class HomeSaudacao2x1 : ShortcutProvider(Kind.HomeSaudacao)
+class LockYear2x1 : ShortcutProvider(Kind.LockYear)
+class HomeYear2x2 : ShortcutProvider(Kind.HomeYear)
 
 /** Tipos de widget do app. */
 enum class Kind(
@@ -56,6 +59,7 @@ enum class Kind(
     val frase: Boolean,
     val saudacao: Boolean,
     val title: String,
+    val year: Boolean = false,
 ) {
     Lock1x1(LockShortcut1x1::class.java, false, false, false, false, "Bloqueio 1x1"),
     Lock2x1(LockShortcut2x1::class.java, true, false, false, false, "Bloqueio 2x1"),
@@ -65,6 +69,8 @@ enum class Kind(
     HomeFrase(HomeFrase2x1::class.java, true, true, true, false, "Frase · tela inicial 2x1"),
     LockSaudacao(LockSaudacao2x1::class.java, true, false, false, true, "Saudação · bloqueio 2x1"),
     HomeSaudacao(HomeSaudacao2x1::class.java, true, true, false, true, "Saudação · tela inicial 2x1"),
+    LockYear(LockYear2x1::class.java, true, false, false, false, "Progresso do ano · bloqueio 2x1", year = true),
+    HomeYear(HomeYear2x2::class.java, true, true, false, false, "Progresso do ano · tela inicial 2x2", year = true),
 }
 
 object Widgets {

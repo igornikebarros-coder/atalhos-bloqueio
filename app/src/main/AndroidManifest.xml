@@ -112,6 +112,32 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_home_saudacao" />
         </receiver>
 
+        <receiver android:name=".LockYear2x1" android:exported="true" android:label="@string/widget_lock_year">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_year" />
+            <meta-data android:name="widgetStyle" android:value="complication" />
+        </receiver>
+        <receiver android:name=".HomeYear2x2" android:exported="true" android:label="@string/widget_home_year">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_home_year" />
+        </receiver>
+
+        <receiver android:name=".YearReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="com.igor.atalhos.YEAR_TICK" />
+            </intent-filter>
+        </receiver>
+
         <receiver android:name=".GreetingReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
