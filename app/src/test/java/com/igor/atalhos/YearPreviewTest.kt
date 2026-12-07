@@ -86,23 +86,35 @@ class YearPreviewTest {
                     shot(home, 168f to 168f, true, "year_home_${theme.name.lowercase()}_$tag", theme)
 
                     val lock = place(Kind.LockYear, 154f to 68f, theme)
-                    assertEquals(yp.yearText, lock.findViewById<TextView>(R.id.year_lock_label).text.toString())
-                    assertEquals(yp.percentText, lock.findViewById<TextView>(R.id.year_lock_percent).text.toString())
+                    val tv = lock.findViewById<TextView>(R.id.year_text)
+                    assertEquals(yp.lockText, tv.text.toString())
                     val bg = lock.background
                     assertTrue("bloqueio não deve ter fundo pintado", bg == null || (bg is ColorDrawable && Color.alpha(bg.color) == 0))
-                    for (id in listOf(R.id.year_lock_label, R.id.year_lock_percent)) {
-                        val tv = lock.findViewById<TextView>(id)
-                        assertTrue(Color.red(tv.currentTextColor) > 250 && Color.green(tv.currentTextColor) > 250)
-                    }
-                    // grade de pontos: um ponto por dia, decorridos branco sólido, restantes branco ~28%
-                    val lockDots = (lock.findViewById<ImageView>(R.id.year_lock_dots).drawable as android.graphics.drawable.BitmapDrawable).bitmap
+                    assertTrue(Color.red(tv.currentTextColor) > 250 && Color.green(tv.currentTextColor) > 250)
+                    // texto inteiro, sem corte vertical/horizontal e longe das curvas da pílula (folga 14dp+8dp, como a Frase)
+                    val lay = tv.layout
+                    assertEquals("uma linha", 1, lay.lineCount)
+                    assertEquals(0, lay.getEllipsisCount(0))
+                    assertTrue("texto cortado na vertical", lay.height <= tv.height - tv.paddingTop - tv.paddingBottom + 1)
+                    var origin = 0; var walk: View? = tv
+                    while (walk != null && walk !== lock) { origin += walk.left; walk = walk.parent as? View }
+                    val inset = ((14 + 8) * dp)
+                    assertTrue("cola na esquerda", origin + lay.getLineLeft(0) + dp >= inset)
+                    assertTrue("cola na direita", lock.width - (origin + lay.getLineRight(0)) + dp >= inset)
+                    val topPx = run { var t = 0; var w2: View? = tv; while (w2 != null && w2 !== lock) { t += w2.top; w2 = w2.parent as? View }; t }
+                    assertTrue("texto muito perto do topo ($topPx px)", topPx >= 8 * dp)
+                    // tira de pontos: um ponto por semana (53), decorridas branco sólido, restantes ~30%
+                    val strip = lock.findViewById<ImageView>(R.id.year_lock_dots)
+                    val lockDots = (strip.drawable as android.graphics.drawable.BitmapDrawable).bitmap
                     assertTrue(lockDots.byteCount < 2_000_000)
                     val comps = countDots(lockDots)
-                    assertEquals("$tag: um ponto por dia", yp.daysInYear, comps.size)
-                    val solid = comps.count { it >= 250 }
-                    val dim = comps.count { it in 40..110 }
-                    assertEquals("$tag: pontos decorridos", yp.dayOfYear, solid)
-                    assertEquals("$tag: pontos restantes", yp.daysInYear - yp.dayOfYear, dim)
+                    assertEquals("$tag: um ponto por semana", 53, comps.size)
+                    assertEquals("$tag: semanas decorridas", yp.elapsedWeeks, comps.count { it >= 250 })
+                    assertEquals("$tag: semanas restantes", 53 - yp.elapsedWeeks, comps.count { it in 40..110 })
+                    // legível: cada ponto com pelo menos ~3dp de diâmetro na tela
+                    val shownW = strip.width - strip.paddingLeft - strip.paddingRight
+                    val pitchDp = shownW / 18f / dp
+                    assertTrue("pontos pequenos demais (passo ${pitchDp}dp)", pitchDp >= 5f)
                     shot(lock, 154f to 68f, false, "year_lock_${theme.name.lowercase()}_$tag", theme)
                 }
             }

@@ -20,7 +20,7 @@ import androidx.core.net.toUri
 
 /** Monta os RemoteViews. Só usa chamadas seguras em RemoteViews (nada de setInt em métodos não remotáveis). */
 object WidgetRenderer {
-    const val ICON_PX = 192
+    const val ICON_PX = 128
     private const val PICK_REQUEST_OFFSET = 1_000_000
     private const val ACCENT = 0xFF0B7A5B.toInt()
 
@@ -104,12 +104,10 @@ object WidgetRenderer {
         if (!kind.home) {
             // Bloqueio: root transparente (blur nativo do One UI), tudo branco.
             val rv = RemoteViews(ctx.packageName, R.layout.widget_year_lock)
-            rv.setTextViewText(R.id.year_lock_label, yp.yearText)
-            rv.setTextViewText(R.id.year_lock_percent, yp.percentText)
-            rv.setTextColor(R.id.year_lock_label, Color.WHITE)
-            rv.setTextColor(R.id.year_lock_percent, Color.WHITE)
-            // Grade compacta: ~37 colunas x 10 linhas, decorridos branco sólido, restantes branco ~28%.
-            rv.setImageViewBitmap(R.id.year_lock_dots, YearDots.grid(888, 240, yp.daysInYear, yp.dayOfYear, Color.WHITE, 0x47FFFFFF, YearDots.LOCK_COLUMNS))
+            rv.setTextViewText(R.id.year_text, yp.lockText)
+            rv.setTextColor(R.id.year_text, Color.WHITE)
+            // Tira de pontos: um por semana (53), 18 colunas x 3 linhas; decorridas branco sólido, restantes branco ~30%.
+            rv.setImageViewBitmap(R.id.year_lock_dots, YearDots.weeks(540, 90, yp.weeksInYear, yp.elapsedWeeks, Color.WHITE, 0x4DFFFFFF))
             rv.setContentDescription(R.id.root, "Progresso do ano: ${yp.lockText}")
             rv.setOnClickPendingIntent(R.id.root, click)
             return rv
@@ -208,16 +206,29 @@ object WidgetRenderer {
         return out
     }
 
-    /** Ícone pequeno (evita estourar o limite de memória dos RemoteViews). Mono funciona para qualquer app (ver IconMono). */
+    /** Ícone pequeno (evita estourar o limite de memória dos RemoteViews). */
     fun loadIcon(d: Drawable?, mono: Boolean, px: Int, tint: Int = Color.WHITE): Bitmap? {
         d ?: return null
+        val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
         if (!mono) {
-            val out = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-            (d as? android.graphics.drawable.BitmapDrawable)?.isFilterBitmap = true
             d.setBounds(0, 0, px, px)
             d.draw(Canvas(out))
             return out
         }
-        return IconMono.tinted(IconMono.alphaMask(d, px), px, tint)
+        val layer: Drawable = if (d is AdaptiveIconDrawable) {
+            (if (Build.VERSION.SDK_INT >= 33) d.monochrome else null) ?: d.foreground ?: d
+        } else d
+        val tmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        if (d is AdaptiveIconDrawable) {
+            val o = px / 4
+            layer.setBounds(-o, -o, px + o, px + o)
+        } else {
+            layer.setBounds(0, 0, px, px)
+        }
+        layer.draw(Canvas(tmp))
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { colorFilter = PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_IN) }
+        Canvas(out).drawBitmap(tmp, 0f, 0f, paint)
+        tmp.recycle()
+        return out
     }
 }

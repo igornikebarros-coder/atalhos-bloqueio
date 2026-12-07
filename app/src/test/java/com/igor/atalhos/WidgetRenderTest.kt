@@ -397,55 +397,50 @@ class WidgetRenderTest {
             }
         }
     }
-    private fun alphaFraction(b: Bitmap, thr: Int = 128): Double {
-        var c = 0
-        for (x in 0 until b.width) for (y in 0 until b.height) if (Color.alpha(b.getPixel(x, y)) > thr) c++
-        return c.toDouble() / (b.width * b.height)
+    /**
+     * Regressão: o ícone do atalho (bloqueio e tela inicial, original e monocromático) tem que sair
+     * idêntico ao do v1.2.2 (o último que apareceu certo no celular do Igor). Compara pixel a pixel com
+     * os PNGs gerados pelo código do v1.2.2 (src/test/resources/golden_v122).
+     */
+    @Test fun lockAndHomeIconsMatchV122Pixels() {
+        assertEquals(128, WidgetRenderer.ICON_PX)
+        var compared = 0
+        for ((name, src) in listOf("fake" to FakeAppSource(), "fx" to IconFixtureSource())) {
+            Apps.factory = { src }
+            try {
+                for (app in src.launchables()) for (mono in listOf(false, true)) for ((where, theme, home) in listOf(
+                    Triple("lock", ResolvedTheme.ESCURO, false), Triple("homeclaro", ResolvedTheme.CLARO, true), Triple("homeamoled", ResolvedTheme.AMOLED, true),
+                )) {
+                    val tag = "${name}_${app.pkg}_${where}_${if (mono) "mono" else "orig"}"
+                    val golden = javaClass.classLoader!!.getResourceAsStream("golden_v122/$tag.png")?.use { android.graphics.BitmapFactory.decodeStream(it) }
+                        ?: error("golden ausente: $tag")
+                    val now = WidgetRenderer.iconBitmap(ctx, WidgetCfg(app.pkg, mono), theme, WidgetRenderer.ICON_PX, home)!!
+                    assertEquals("$tag: largura", golden.width, now.width)
+                    assertEquals("$tag: altura", golden.height, now.height)
+                    var bad = 0
+                    for (x in 0 until now.width) for (y in 0 until now.height) {
+                        val g = golden.getPixel(x, y); val n = now.getPixel(x, y)
+                        val d = maxOf(Math.abs(Color.alpha(g) - Color.alpha(n)), Math.abs(Color.red(g) - Color.red(n)), Math.abs(Color.green(g) - Color.green(n)), Math.abs(Color.blue(g) - Color.blue(n)))
+                        if (d > 2) bad++
+                    }
+                    assertEquals("$tag: pixels diferentes do v1.2.2", 0, bad)
+                    compared++
+                }
+            } finally { Apps.factory = { FakeAppSource() } }
+        }
+        assertEquals(96, compared)
     }
 
-    /** Ícone original e monocromático de qualquer tipo de ícone, em bloqueio e tela inicial, via RemoteViews.apply. */
-    @Test fun originalAndMonochromeIconsForAllIconTypes() {
-        val fx = IconFixtureSource()
-        Apps.factory = { fx }
-        try {
-            for ((kind, size) in sizes.filterKeys { !it.frase && !it.saudacao }) {
-                for (it in fx.items) {
-                    for (mono in listOf(false, true)) {
-                        val theme = if (kind.home) ResolvedTheme.AMOLED else ResolvedTheme.ESCURO
-                        val (_, v) = place(kind, WidgetCfg(it.pkg, mono), size, theme)
-                        val icon = v.findViewById<ImageView>(R.id.icon)
-                        val bmp = (icon.drawable as BitmapDrawable).bitmap
-                        val tag = "${kind.name} ${it.kind} mono=$mono"
-                        assertTrue("$tag: tamanho ${bmp.width}", bmp.width == WidgetRenderer.ICON_PX && bmp.byteCount < 200_000)
-                        val cov = alphaFraction(bmp)
-                        if (mono) {
-                            assertTrue("$tag: monocromático vazio ($cov)", cov > 0.02)
-                            assertTrue("$tag: monocromático virou bloco cheio ($cov)", cov < 0.55)
-                            var colored = 0
-                            for (x in 0 until bmp.width step 2) for (y in 0 until bmp.height step 2) {
-                                val p = bmp.getPixel(x, y)
-                                if (Color.alpha(p) > 200 && !(Color.red(p) > 250 && Color.green(p) > 250 && Color.blue(p) > 250)) colored++
-                            }
-                            assertEquals("$tag: não é uma cor só", 0, colored)
-                        } else {
-                            assertTrue("$tag: ícone original vazio ($cov)", cov > 0.4)
-                            // tem cor própria, não é branco/preto liso
-                            val c = bmp.getPixel(bmp.width / 2, (bmp.height * 0.12f).toInt())
-                            assertTrue("$tag: sem cor de fundo do app", Color.alpha(c) > 200 && !(Color.red(c) > 245 && Color.green(c) > 245 && Color.blue(c) > 245 && it.kind != "adaptive_multi"))
-                        }
-                        v.findViewById<View>(R.id.root).performClick()
-                        assertEquals(it.pkg, shadowOf(ctx as Application).nextStartedActivity.component!!.packageName)
-                        // fundo do bloqueio continua transparente
-                        if (!kind.home) {
-                            val bg = v.background
-                            assertTrue("$tag: bloqueio pintado", bg == null || (bg is ColorDrawable && Color.alpha(bg.color) == 0))
-                        }
-                        if (kind == Kind.Lock1x1 || kind == Kind.Home1x1) {
-                            shot(v, size, kind.home, "ic_${kind.name.lowercase()}_${it.kind}_${if (mono) "mono" else "orig"}", theme)
-                        }
-                    }
-                }
+    /** O widget de atalho no bloqueio aplica (RemoteViews.apply) com o ícone do v1.2.2 e raiz transparente. */
+    @Test fun lockShortcutApplyUsesV122IconAndTransparentRoot() {
+        for ((kind, size) in sizes.filterKeys { !it.home && !it.frase && !it.saudacao && !it.year }) {
+            for (mono in listOf(false, true)) {
+                val (_, v) = place(kind, WidgetCfg("com.spotify.music", mono), size)
+                val bmp = (v.findViewById<ImageView>(R.id.icon).drawable as BitmapDrawable).bitmap
+                assertEquals(128, bmp.width)
+                val bg = v.background
+                assertTrue(bg == null || (bg is ColorDrawable && Color.alpha(bg.color) == 0))
             }
-        } finally { Apps.factory = { FakeAppSource() } }
+        }
     }
 }

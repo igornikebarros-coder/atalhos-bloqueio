@@ -57,4 +57,15 @@ class YearProgressTest {
         val n2 = java.time.Instant.ofEpochMilli(YearAlarms.nextMidnightMillis(late)).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime()
         assertEquals(LocalDateTime.of(2027, 1, 1, 0, 0, 30), n2)
     }
+
+    @Test fun weeksForLockStrip() {
+        assertEquals(53, p(2026, 12, 7).weeksInYear)
+        assertEquals(53, p(2024, 1, 1).weeksInYear)
+        assertEquals(1, p(2026, 1, 1).elapsedWeeks)
+        assertEquals(1, p(2026, 1, 7).elapsedWeeks)
+        assertEquals(2, p(2026, 1, 8).elapsedWeeks)
+        assertEquals(49, p(2026, 12, 7).elapsedWeeks)
+        assertEquals(53, p(2026, 12, 31).elapsedWeeks)
+        assertEquals(53, p(2024, 12, 31).elapsedWeeks)
+    }
 }

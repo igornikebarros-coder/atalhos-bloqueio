@@ -14,6 +14,9 @@ data class YearProgress(val year: Int, val dayOfYear: Int, val daysInYear: Int) 
     val yearText: String get() = year.toString()
     val percentText: String get() = "$percent%"
     val lockText: String get() = "$year · $percent%"
+    /** Semanas do ano (53) e quantas já contam (a semana de hoje conta). */
+    val weeksInYear: Int get() = (daysInYear + 6) / 7
+    val elapsedWeeks: Int get() = (dayOfYear + 6) / 7
 }
 
 fun yearProgress(date: LocalDate): YearProgress =
@@ -21,7 +24,7 @@ fun yearProgress(date: LocalDate): YearProgress =
 
 object YearDots {
     const val COLUMNS = 20
-    const val LOCK_COLUMNS = 37
+    const val LOCK_COLUMNS = 18
 
     /** Grade de pontos: os [elapsed] primeiros brancos/escuros (decorridos), o resto apagado. */
     fun grid(w: Int, h: Int, days: Int, elapsed: Int, done: Int, todo: Int, cols: Int = COLUMNS): Bitmap {
@@ -44,15 +47,19 @@ object YearDots {
         return bmp
     }
 
-    /** Barra fina de progresso (bloqueio 2x1). */
-    fun bar(w: Int, h: Int, fraction: Float, done: Int, todo: Int): Bitmap {
+    /** Tira do bloqueio: um ponto por semana, [cols] colunas x ceil(weeks/cols) linhas, pontos grandes. */
+    fun weeks(w: Int, h: Int, weeks: Int, elapsed: Int, done: Int, todo: Int, cols: Int = LOCK_COLUMNS): Bitmap {
         val bmp = Bitmap.createBitmap(w.coerceAtLeast(1), h.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        val rows = ceil(weeks / cols.toDouble()).toInt()
+        val cell = min(bmp.width / cols.toFloat(), bmp.height / rows.toFloat())
+        val left = (bmp.width - cell * cols) / 2f
+        val top = (bmp.height - cell * rows) / 2f
+        val r = cell * 0.36f
+        val pDone = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = done }
+        val pTodo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = todo }
         val c = Canvas(bmp)
-        val rad = bmp.height / 2f
-        c.drawRoundRect(RectF(0f, 0f, bmp.width.toFloat(), bmp.height.toFloat()), rad, rad, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = todo })
-        val fw = bmp.width * fraction.coerceIn(0f, 1f)
-        if (fw > 0f) {
-            c.drawRoundRect(RectF(0f, 0f, fw.coerceAtLeast(bmp.height.toFloat()), bmp.height.toFloat()), rad, rad, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = done })
+        for (i in 0 until weeks) {
+            c.drawCircle(left + (i % cols + 0.5f) * cell, top + (i / cols + 0.5f) * cell, r, if (i < elapsed) pDone else pTodo)
         }
         return bmp
     }
