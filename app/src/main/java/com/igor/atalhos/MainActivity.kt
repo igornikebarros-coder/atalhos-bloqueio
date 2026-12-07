@@ -39,6 +39,10 @@ class MainActivity : ComponentActivity() {
             val source by produceState(NameSource.GOOGLE, t) { value = Store.nameSource(this@MainActivity) }
             val custom by produceState("", t) { value = Store.customName(this@MainActivity) }
             val tip by produceState(true, t) { value = Store.tipVisible(this@MainActivity) }
+            val iconPack by produceState(IconPacks.ORIGINAL, t) { value = Store.iconPack(this@MainActivity) }
+            val packs by produceState(emptyList<IconPacks.Pack>(), t) {
+                value = withContext(Dispatchers.Default) { try { IconPacks.source(this@MainActivity).packs() } catch (_: Exception) { emptyList() } }
+            }
             val account = Auth.current()
             val photo by produceState<ImageBitmap?>(null, account?.photoUrl) {
                 value = account?.photoUrl?.let { loadPhoto(it) }
@@ -116,6 +120,16 @@ class MainActivity : ComponentActivity() {
                             tick++
                         }
                     },
+                    iconPacks = packs,
+                    iconPack = iconPack,
+                    onIconPack = { pk ->
+                        lifecycleScope.launch {
+                            Store.setIconPack(this@MainActivity, pk)
+                            IconPacks.clearCache()
+                            Widgets.updateAll(this@MainActivity)
+                            tick++
+                        }
+                    },
                     onCustomName = { name ->
                         lifecycleScope.launch {
                             Store.setCustomName(this@MainActivity, name)
@@ -135,8 +149,8 @@ class MainActivity : ComponentActivity() {
         Widgets.placed(this@MainActivity).map { (id, kind) ->
             val cfg = Store.get(this@MainActivity, id)
             val label = cfg?.pkg?.let { src.label(it) }
-            val icon = cfg?.let { WidgetRenderer.iconBitmap(this@MainActivity, it, theme, 96) }?.asImageBitmap()
-            WidgetRow(id, kind.title, label, icon, cfg?.mono ?: false, kind.frase, cfg?.frase, kind.saudacao, if (kind.saudacao) greet.text else null, kind.year, if (kind.year) yearProgress(When.now().toLocalDate()).lockText else null)
+            val icon = cfg?.let { WidgetRenderer.iconBitmap(this@MainActivity, it, theme, 96, kind.home) }?.asImageBitmap()
+            WidgetRow(id, kind.title, label, icon, cfg?.mono ?: false, kind.frase, cfg?.frase, kind.saudacao, if (kind.saudacao) greet.text else null, kind.year, if (kind.year) yearProgress(When.now().toLocalDate()).lockText else null, isLock = !kind.home)
         }
     }
 

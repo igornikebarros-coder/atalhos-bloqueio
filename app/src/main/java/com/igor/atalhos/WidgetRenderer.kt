@@ -155,24 +155,64 @@ object WidgetRenderer {
     fun iconBitmap(ctx: Context, cfg: WidgetCfg, theme: ResolvedTheme, px: Int, home: Boolean = true): Bitmap? {
         val tint = fgColor(theme, home)
         val key = cfg.icon
+        // v1.2.9: a One UI não aceita ícone colorido em widget da tela de bloqueio → bloqueio é sempre monocromático.
+        val mono = cfg.mono || !home
         return when {
             key.startsWith("sym:") -> {
                 val res = BuiltinIcons.byId(key.removePrefix("sym:"))?.res ?: return null
                 val d = ContextCompat.getDrawable(ctx, res) ?: return null
-                drawBuiltin(d, cfg.mono, tint, px)
+                drawBuiltin(d, mono, tint, px)
             }
             key.startsWith("photo:") -> {
                 val f = Store.iconFile(ctx, key.removePrefix("photo:"))
                 if (!f.isFile) return null
                 val raw = BitmapFactory.decodeFile(f.absolutePath) ?: return null
                 val scaled = Bitmap.createScaledBitmap(raw, px, px, true)
-                if (cfg.mono) tintBitmap(scaled, tint) else scaled
+                when {
+                    !mono -> scaled
+                    home -> tintBitmap(scaled, tint)
+                    else -> plateMono(scaled, px, tint)
+                }
             }
             else -> {
                 val pkg = cfg.pkg ?: return null
-                loadIcon(Apps.source(ctx).icon(pkg), cfg.mono, px, tint)
+                val src = Apps.source(ctx)
+                if (!mono) return loadIcon(src.icon(pkg), false, px, tint)
+                appMono(ctx, src, pkg, cfg.pack ?: Store.globalPackCache, px, tint)
             }
         }
+    }
+
+    /**
+     * Ícone monocromático de um app (v1.2.9):
+     * 1) pacote de ícones escolhido, se ele desenhou esse app (placas removidas);
+     * 2) senão o ícone do próprio APK (sem tema/Theme Park/pacote) → monochrome nativo ou MonoFallback;
+     * 3) só se o APK não puder ser lido, o ícone do sistema, tratado como ícone em placa.
+     * iconback/iconmask/iconupon dos pacotes nunca são usados: app não mapeado não vira quadrado branco.
+     */
+    fun appMono(ctx: Context, src: AppSource, pkg: String, pack: String, px: Int, tint: Int): Bitmap? {
+        if (pack != IconPacks.ORIGINAL) {
+            val d = try { IconPacks.drawableFor(ctx, pack, src.launchComponent(pkg)) } catch (_: Exception) { null }
+            if (d != null) return packDrawableMono(d, px, tint)
+        }
+        src.originalIcon(pkg)?.let { return loadIcon(it, true, px, tint) }
+        val themed = src.icon(pkg) ?: return null
+        return packDrawableMono(themed, px, tint)
+    }
+
+    /** Desenho pronto (pacote de ícones ou ícone já composto pelo tema) → glifo branco/preto sem placa. */
+    fun packDrawableMono(d: Drawable, px: Int, tint: Int): Bitmap? {
+        if (d is AdaptiveIconDrawable) return loadIcon(d, true, px, tint)
+        val tmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        d.setBounds(0, 0, px, px)
+        d.draw(Canvas(tmp))
+        return plateMono(tmp, px, tint)
+    }
+
+    private fun plateMono(bmp: Bitmap, px: Int, tint: Int): Bitmap {
+        val p = IntArray(px * px)
+        bmp.getPixels(p, 0, px, 0, 0, px, px)
+        return MonoFallback.tinted(MonoFallback.packMask(p, px, px), px, px, tint)
     }
 
     fun drawBuiltin(d: Drawable, mono: Boolean, tint: Int, px: Int): Bitmap {

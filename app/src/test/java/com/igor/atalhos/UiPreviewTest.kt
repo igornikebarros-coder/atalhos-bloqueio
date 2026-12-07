@@ -130,4 +130,33 @@ class UiPreviewTest {
     @Test fun fraseEditorPreview() = shoot("6b_frase_editor.png") {
         FraseEditorContent("Frase · bloqueio 2x1", "A vida é feita de pequenos momentos.", {}, {}, {})
     }
+
+    private val samplePacks = listOf(IconPacks.Pack("com.igor.hyperos4icons", "HyperOS 4 Icons"), IconPacks.Pack("com.whicons.iconpack", "Whicons"))
+
+    /** v1.2.9: bloqueio sem chave "monocromático" + cartão "Pacote de ícones". */
+    @Test fun mainV129Preview() = shoot("17_main_v129.png", mode = ThemeMode.AMOLED, hDp = 1700) {
+        val it = items()
+        MainContent(
+            rows = listOf(
+                WidgetRow(11, "Bloqueio 1x1", "Spotify", it[0].icon, false, isLock = true),
+                WidgetRow(12, "Bloqueio 2x1", "Maps", it[2].icon, true, isLock = true),
+                WidgetRow(13, "Tela inicial 1x1", "Maps", it[2].icon, false),
+            ),
+            theme = ThemeMode.AMOLED,
+            onTheme = {}, onChange = {}, onChangeIcon = {}, onEditFrase = {}, onMono = { _, _ -> },
+            onLockSettings = {}, onPinHome = {},
+            showTip = false,
+            iconPacks = samplePacks,
+            iconPack = IconPacks.ORIGINAL,
+        )
+    }
+
+    @Test fun iconPickerV129Preview() = shoot("17b_icon_picker_v129.png", mode = ThemeMode.AMOLED, hDp = 1000) {
+        val it = items()
+        IconPickerContent(
+            subtitle = "Spotify", appIcon = it[0].icon, selected = "app", mono = true,
+            onMono = {}, onSelect = {}, onPickPhoto = {}, onBack = {},
+            showMono = false, packs = samplePacks, pack = null,
+        )
+    }
 }

@@ -408,6 +408,7 @@ class WidgetRenderTest {
 
     @Test fun lockAndHomeIconsMatchV122Pixels() {
         assertEquals(128, WidgetRenderer.ICON_PX)
+        var lockForcedMono = 0
         var compared = 0
         for ((name, src) in listOf("fake" to FakeAppSource(), "fx" to IconFixtureSource())) {
             Apps.factory = { src }
@@ -428,8 +429,16 @@ class WidgetRenderTest {
                         if (d > 2) bad++
                     }
                     // v1.2.8: só o monocromático SEM camada monochrome nativa pode mudar (novo fallback).
+                    // v1.2.9 (mudança deliberada): no bloqueio o ícone é SEMPRE monocromático (One UI não aceita
+                    // colorido) → "lock_orig" deixa de ser o colorido do v1.2.2 e passa a ser igual ao "lock_mono".
                     val nativeMono = app.pkg == "fx.native"
-                    if (mono && !nativeMono) {
+                    if (!home && !mono) {
+                        val asMono = WidgetRenderer.iconBitmap(ctx, WidgetCfg(app.pkg, true), theme, WidgetRenderer.ICON_PX, false)!!
+                        var diff = 0
+                        for (x in 0 until now.width) for (y in 0 until now.height) if (now.getPixel(x, y) != asMono.getPixel(x, y)) diff++
+                        assertEquals("$tag: bloqueio deve ser monocromático", 0, diff)
+                        lockForcedMono++
+                    } else if (mono && !nativeMono) {
                         changedNoNative++
                         if (bad == 0) unchangedNoNative.add(tag)
                     } else {
@@ -441,8 +450,10 @@ class WidgetRenderTest {
             } finally { Apps.factory = { FakeAppSource() } }
         }
         assertEquals(96, compared)
-        // 16 ícones x 3 lugares: orig (48) + mono nativo (3) = 51 idênticos; 15 ícones sem mono nativo x 3 = 45 podem mudar
-        assertEquals(51, keptIdentical)
+        // 16 ícones: orig na tela inicial (32) + mono nativo (3) = 35 idênticos ao v1.2.2;
+        // orig no bloqueio (16) = agora monocromático; 15 ícones sem mono nativo x 3 = 45 podem mudar
+        assertEquals(35, keptIdentical)
+        assertEquals(16, lockForcedMono)
         assertEquals(45, changedNoNative)
         println("GOLDEN sem mono nativo que continuaram iguais ao v1.2.2: $unchangedNoNative")
     }

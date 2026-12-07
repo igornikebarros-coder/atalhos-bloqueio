@@ -30,7 +30,8 @@ class PickerActivity : ComponentActivity() {
             finish()
             return
         }
-        val kindTitle = Widgets.kindOf(this, id)?.title ?: "Widget"
+        val kind = Widgets.kindOf(this, id)
+        val kindTitle = kind?.title ?: "Widget"
         setContent {
             val mode by produceState(ThemeMode.SISTEMA) { value = Store.theme(this@PickerActivity) }
             AtalhosTheme(mode) {
@@ -45,6 +46,7 @@ class PickerActivity : ComponentActivity() {
                     onMono = { mono = it },
                     onPick = { app -> choose(id, app.pkg, mono) },
                     onBack = { finish() },
+                    showMono = kind?.home != false,
                 )
             }
         }

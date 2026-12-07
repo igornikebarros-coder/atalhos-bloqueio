@@ -1,9 +1,11 @@
 package com.igor.atalhos
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
+import android.util.DisplayMetrics
 import java.text.Collator
 import java.util.Locale
 
@@ -16,6 +18,15 @@ interface AppSource {
     fun label(pkg: String): String?
     fun icon(pkg: String): Drawable?
     fun launchIntent(pkg: String): Intent?
+
+    /**
+     * Ícone do próprio APK do app (v1.2.9), lido direto dos recursos dele: sem tema da Samsung,
+     * sem Theme Park e sem pacote de ícones (não passa por getApplicationIcon nem LauncherApps).
+     */
+    fun originalIcon(pkg: String): Drawable? = icon(pkg)
+
+    /** Componente de launcher do app (para casar com o appfilter dos pacotes de ícones). */
+    fun launchComponent(pkg: String): ComponentName? = launchIntent(pkg)?.component
 }
 
 class PmAppSource(private val ctx: Context) : AppSource {
@@ -40,6 +51,15 @@ class PmAppSource(private val ctx: Context) : AppSource {
     } catch (_: Exception) { null }
 
     override fun launchIntent(pkg: String): Intent? = pm.getLaunchIntentForPackage(pkg)
+
+    override fun originalIcon(pkg: String): Drawable? = try {
+        val ai = pm.getApplicationInfo(pkg, 0)
+        val comp = pm.getLaunchIntentForPackage(pkg)?.component
+        val actIcon = comp?.let { c -> try { pm.getActivityInfo(c, 0).icon } catch (_: Exception) { 0 } } ?: 0
+        val id = if (actIcon != 0) actIcon else ai.icon
+        if (id == 0) null
+        else pm.getResourcesForApplication(ai).getDrawableForDensity(id, DisplayMetrics.DENSITY_XXXHIGH, null)
+    } catch (_: Exception) { null }
 }
 
 object Apps {

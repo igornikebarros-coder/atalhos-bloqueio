@@ -6,3 +6,9 @@ local.properties
 signing.properties
 .idea/
 *.iml
+
+# v1.2.9: fixtures de pacotes de ícones de terceiros (Lines Free, Whicons) — só locais
+app/src/test/resources/packs/lines.xml
+app/src/test/resources/packs/whicons.xml
+app/src/debug/res/drawable-nodpi/pack_lines_*
+app/src/debug/res/drawable-nodpi/pack_whicons_*

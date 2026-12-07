@@ -30,6 +30,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.RadioButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -102,6 +104,8 @@ data class WidgetRow(
     val greeting: String? = null,
     val isYear: Boolean = false,
     val yearText: String? = null,
+    /** Widget da tela de bloqueio: sempre monocromático (v1.2.9). */
+    val isLock: Boolean = false,
 )
 
 @Composable
@@ -222,6 +226,7 @@ fun PickerContent(
     onPick: (AppItem) -> Unit,
     onBack: () -> Unit,
     initialQuery: String = "",
+    showMono: Boolean = true,
 ) {
     var query by remember { mutableStateOf(initialQuery) }
     Scaffold(
@@ -250,7 +255,7 @@ fun PickerContent(
                 keyboardOptions = KeyboardOptions.Default,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             )
-            Row(
+            if (showMono) Row(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -317,6 +322,9 @@ fun MainContent(
     onCustomName: (String) -> Unit = {},
     showTip: Boolean = true,
     onDismissTip: () -> Unit = {},
+    iconPacks: List<IconPacks.Pack> = emptyList(),
+    iconPack: String = IconPacks.ORIGINAL,
+    onIconPack: (String) -> Unit = {},
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -384,6 +392,36 @@ fun MainContent(
                                 label = { Text(m.shortLabel(), maxLines = 1) },
                             )
                         }
+                    }
+                }
+            }
+            item { Text("Pacote de ícones", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp)) }
+            item {
+                AppCard {
+                    Text(
+                        "Na tela de bloqueio os atalhos são sempre monocromáticos. Escolha de onde vem o desenho.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    val options = listOf(IconPacks.ORIGINAL to "Ícone do app (original)") + iconPacks.map { it.pkg to it.label }
+                    options.forEach { (key, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onIconPack(key) },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = iconPack == key, onClick = { onIconPack(key) })
+                            Column(Modifier.weight(1f)) {
+                                Text(label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (key == IconPacks.ORIGINAL) {
+                                    Text("Ignora temas e pacotes do sistema", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                    if (iconPacks.isEmpty()) {
+                        Text("Nenhum pacote de ícones instalado.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        Text("Apps que o pacote não desenhou usam o ícone original.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -489,7 +527,9 @@ fun MainContent(
                             }
                         }
                     }
-                    if (!r.isFrase && !r.isSaudacao && !r.isYear) {
+                    if (!r.isFrase && !r.isSaudacao && !r.isYear && r.isLock) {
+                        Text("Ícone monocromático (exigido pela tela de bloqueio)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else if (!r.isFrase && !r.isSaudacao && !r.isYear) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Ícone monocromático", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                             Switch(checked = r.mono, enabled = r.label != null, onCheckedChange = { onMono(r.id, it) })
@@ -514,6 +554,10 @@ fun IconPickerContent(
     onPickPhoto: () -> Unit,
     onBack: () -> Unit,
     photoPreview: ImageBitmap? = null,
+    showMono: Boolean = true,
+    packs: List<IconPacks.Pack> = emptyList(),
+    pack: String? = null,
+    onPack: (String?) -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -531,7 +575,7 @@ fun IconPickerContent(
         },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            Row(
+            if (showMono) Row(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -540,6 +584,21 @@ fun IconPickerContent(
                     Text("Branco ou preto, conforme o tema", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = mono, onCheckedChange = onMono)
+            } else Text(
+                "Tela de bloqueio: sempre monocromático",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            )
+            Text("Pacote de ícones", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 20.dp, top = 4.dp))
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val chips = listOf<Pair<String?, String>>(null to "Padrão", IconPacks.ORIGINAL to "Original do app") + packs.map { it.pkg to it.label }
+                chips.forEach { (key, label) ->
+                    FilterChip(selected = pack == key, onClick = { onPack(key) }, label = { Text(label, maxLines = 1) })
+                }
             }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),

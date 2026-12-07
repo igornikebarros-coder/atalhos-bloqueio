@@ -46,6 +46,8 @@ data class WidgetCfg(
     /** "app", "sym:<id>" ou "photo:<arquivo>". */
     val icon: String = "app",
     val frase: String? = null,
+    /** Pacote de ícones só deste atalho: null = usar o padrão global; "original" = ícone do app. */
+    val pack: String? = null,
 )
 
 /** Mapa appWidgetId → config, e o tema do app, salvos em DataStore. */
@@ -60,7 +62,8 @@ object Store {
             mono = p[booleanPreferencesKey("mono_$id")] ?: false,
             icon = p[stringPreferencesKey("icon_$id")] ?: "app",
             frase = frase,
-        )
+            pack = p[stringPreferencesKey("pack_$id")],
+        ).also { globalPackCache = p[stringPreferencesKey("icon_pack")] ?: IconPacks.ORIGINAL }
     }
 
     suspend fun set(ctx: Context, id: Int, cfg: WidgetCfg) {
@@ -69,6 +72,7 @@ object Store {
             if (cfg.frase != null) it[stringPreferencesKey("frase_$id")] = cfg.frase else it.remove(stringPreferencesKey("frase_$id"))
             it[booleanPreferencesKey("mono_$id")] = cfg.mono
             it[stringPreferencesKey("icon_$id")] = cfg.icon
+            if (cfg.pack != null) it[stringPreferencesKey("pack_$id")] = cfg.pack else it.remove(stringPreferencesKey("pack_$id"))
         }
     }
 
@@ -80,11 +84,24 @@ object Store {
                 p.remove(stringPreferencesKey("frase_$id"))
                 p.remove(booleanPreferencesKey("mono_$id"))
                 p.remove(stringPreferencesKey("icon_$id"))
+                p.remove(stringPreferencesKey("pack_$id"))
                 if (icon != null && icon.startsWith("photo:")) {
                     iconFile(ctx, icon.removePrefix("photo:")).delete()
                 }
             }
         }
+    }
+
+    /** Pacote de ícones global (último lido), usado ao desenhar os widgets. */
+    @Volatile var globalPackCache: String = IconPacks.ORIGINAL
+
+    suspend fun iconPack(ctx: Context): String =
+        (ctx.applicationContext.widgetDataStore.data.first()[stringPreferencesKey("icon_pack")] ?: IconPacks.ORIGINAL)
+            .also { globalPackCache = it }
+
+    suspend fun setIconPack(ctx: Context, pack: String) {
+        ctx.applicationContext.widgetDataStore.edit { it[stringPreferencesKey("icon_pack")] = pack }
+        globalPackCache = pack
     }
 
     suspend fun theme(ctx: Context): ThemeMode {
