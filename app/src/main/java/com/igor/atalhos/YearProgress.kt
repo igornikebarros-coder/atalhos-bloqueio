@@ -21,6 +21,7 @@ fun yearProgress(date: LocalDate): YearProgress =
 
 object YearDots {
     const val COLUMNS = 20
+    const val LOCK_COLUMNS = 37
 
     /** Grade de pontos: os [elapsed] primeiros brancos/escuros (decorridos), o resto apagado. */
     fun grid(w: Int, h: Int, days: Int, elapsed: Int, done: Int, todo: Int, cols: Int = COLUMNS): Bitmap {

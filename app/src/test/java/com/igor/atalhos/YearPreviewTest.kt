@@ -86,14 +86,51 @@ class YearPreviewTest {
                     shot(home, 168f to 168f, true, "year_home_${theme.name.lowercase()}_$tag", theme)
 
                     val lock = place(Kind.LockYear, 154f to 68f, theme)
-                    assertEquals(yp.lockText, lock.findViewById<TextView>(R.id.year_text).text.toString())
+                    assertEquals(yp.yearText, lock.findViewById<TextView>(R.id.year_lock_label).text.toString())
+                    assertEquals(yp.percentText, lock.findViewById<TextView>(R.id.year_lock_percent).text.toString())
                     val bg = lock.background
                     assertTrue("bloqueio não deve ter fundo pintado", bg == null || (bg is ColorDrawable && Color.alpha(bg.color) == 0))
-                    val tv = lock.findViewById<TextView>(R.id.year_text)
-                    assertTrue(Color.red(tv.currentTextColor) > 250 && Color.green(tv.currentTextColor) > 250)
+                    for (id in listOf(R.id.year_lock_label, R.id.year_lock_percent)) {
+                        val tv = lock.findViewById<TextView>(id)
+                        assertTrue(Color.red(tv.currentTextColor) > 250 && Color.green(tv.currentTextColor) > 250)
+                    }
+                    // grade de pontos: um ponto por dia, decorridos branco sólido, restantes branco ~28%
+                    val lockDots = (lock.findViewById<ImageView>(R.id.year_lock_dots).drawable as android.graphics.drawable.BitmapDrawable).bitmap
+                    assertTrue(lockDots.byteCount < 2_000_000)
+                    val comps = countDots(lockDots)
+                    assertEquals("$tag: um ponto por dia", yp.daysInYear, comps.size)
+                    val solid = comps.count { it >= 250 }
+                    val dim = comps.count { it in 40..110 }
+                    assertEquals("$tag: pontos decorridos", yp.dayOfYear, solid)
+                    assertEquals("$tag: pontos restantes", yp.daysInYear - yp.dayOfYear, dim)
                     shot(lock, 154f to 68f, false, "year_lock_${theme.name.lowercase()}_$tag", theme)
                 }
             }
         } finally { When.now = saved }
+    }
+    /** Conta os componentes conexos (pontos) e devolve o alfa máximo de cada um. */
+    private fun countDots(b: Bitmap): List<Int> {
+        val w = b.width; val h = b.height
+        val px = IntArray(w * h); b.getPixels(px, 0, w, 0, 0, w, h)
+        val seen = BooleanArray(w * h)
+        val out = mutableListOf<Int>()
+        for (start in 0 until w * h) {
+            if (seen[start] || Color.alpha(px[start]) < 30) continue
+            var maxA = 0
+            val st = ArrayDeque<Int>(); st.add(start); seen[start] = true
+            while (st.isNotEmpty()) {
+                val i = st.removeLast()
+                maxA = maxOf(maxA, Color.alpha(px[i]))
+                val x = i % w; val y = i / w
+                for (dy in -1..1) for (dx in -1..1) {
+                    val nx = x + dx; val ny = y + dy
+                    if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue
+                    val j = ny * w + nx
+                    if (!seen[j] && Color.alpha(px[j]) >= 30) { seen[j] = true; st.add(j) }
+                }
+            }
+            out += maxA
+        }
+        return out
     }
 }

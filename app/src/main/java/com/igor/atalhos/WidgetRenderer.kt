@@ -104,9 +104,12 @@ object WidgetRenderer {
         if (!kind.home) {
             // Bloqueio: root transparente (blur nativo do One UI), tudo branco.
             val rv = RemoteViews(ctx.packageName, R.layout.widget_year_lock)
-            rv.setTextViewText(R.id.year_text, yp.lockText)
-            rv.setTextColor(R.id.year_text, Color.WHITE)
-            rv.setImageViewBitmap(R.id.year_bar, YearDots.bar(600, 18, yp.dayOfYear / yp.daysInYear.toFloat(), Color.WHITE, 0x59FFFFFF))
+            rv.setTextViewText(R.id.year_lock_label, yp.yearText)
+            rv.setTextViewText(R.id.year_lock_percent, yp.percentText)
+            rv.setTextColor(R.id.year_lock_label, Color.WHITE)
+            rv.setTextColor(R.id.year_lock_percent, Color.WHITE)
+            // Grade compacta: ~37 colunas x 10 linhas, decorridos branco sólido, restantes branco ~28%.
+            rv.setImageViewBitmap(R.id.year_lock_dots, YearDots.grid(888, 240, yp.daysInYear, yp.dayOfYear, Color.WHITE, 0x47FFFFFF, YearDots.LOCK_COLUMNS))
             rv.setContentDescription(R.id.root, "Progresso do ano: ${yp.lockText}")
             rv.setOnClickPendingIntent(R.id.root, click)
             return rv
