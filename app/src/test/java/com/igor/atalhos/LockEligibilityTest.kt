@@ -46,17 +46,6 @@ class LockEligibilityTest {
 
     private val yearLock = LockWidget("LockYear2x1", LockYear2x1::class.java, "widget_lock_year", "widget_lock_year", null)
 
-    private val healthLocks = listOf(
-        LockWidget("LockHealthSummary2x1", LockHealthSummary2x1::class.java, "widget_lock_health_summary", "widget_lock_health_summary", null),
-        LockWidget("LockHealthSteps1x1", LockHealthSteps1x1::class.java, "widget_lock_health_steps_1x1", "widget_lock_health_steps_1x1", null),
-        LockWidget("LockHealthSteps2x1", LockHealthSteps2x1::class.java, "widget_lock_health_steps_2x1", "widget_lock_health_steps_2x1", null),
-        LockWidget("LockHealthHeart1x1", LockHealthHeart1x1::class.java, "widget_lock_health_heart", "widget_lock_health_heart", null),
-        LockWidget("LockHealthSleep2x1", LockHealthSleep2x1::class.java, "widget_lock_health_sleep", "widget_lock_health_sleep", null),
-        LockWidget("LockHealthCalories2x1", LockHealthCalories2x1::class.java, "widget_lock_health_calories", "widget_lock_health_calories", null),
-        LockWidget("LockHealthHydration2x1", LockHealthHydration2x1::class.java, "widget_lock_health_hydration", "widget_lock_health_hydration", null),
-        LockWidget("LockHealthVitals2x1", LockHealthVitals2x1::class.java, "widget_lock_health_vitals", "widget_lock_health_vitals", null),
-    )
-
     private fun stream(path: String): InputStream =
         javaClass.classLoader!!.getResourceAsStream(path) ?: error("recurso de teste ausente: $path")
 
@@ -161,7 +150,7 @@ class LockEligibilityTest {
         val golden = parse(stream("v1.2.2/AndroidManifest.xml"))
         val now = receivers(merged)
         val was = receivers(golden)
-        assertEquals("os 4 widgets de bloqueio do v1.2.2 devem continuar no manifesto", was.keys, now.keys - yearLock.name - healthLocks.map { it.name }.toSet())
+        assertEquals("os 4 widgets de bloqueio do v1.2.2 devem continuar no manifesto", was.keys, now.keys - yearLock.name)
         assertTrue("novo provider de bloqueio do progresso do ano ausente", yearLock.name in now.keys)
         for (w in locks) {
             val a = now[w.name] ?: error("receiver ${w.name} sumiu do manifesto mesclado")
@@ -231,32 +220,5 @@ class LockEligibilityTest {
         assertEquals("complication", metaA["widgetStyle"])
         assertEquals(receiverActions(b), receiverActions(a))
         assertEquals("true", a.getAttribute("android:exported").ifEmpty { a.getAttribute("exported") })
-    }
-
-    /** Os 8 providers de bloqueio do Samsung Health copiam exatamente os atributos de elegibilidade do One UI 7+. */
-    @Test fun healthLockProvidersCopyWorkingOneUiLockStructure() {
-        val merged = receivers(parse(mergedManifestFile().inputStream()))
-        val saudReceiver = merged["LockSaudacao2x1"]!!
-        val expectedMeta = receiverMeta(saudReceiver).toMutableMap().apply { remove("android.appwidget.provider") }
-        val expectedActions = receiverActions(saudReceiver)
-
-        for (w in healthLocks) {
-            val prov = attrs(parse(currentProviderFile(w.xml).inputStream()).documentElement)
-            assertEquals("${w.xml}: widgetStyle", "monotone", prov["widgetStyle"])
-            assertEquals("${w.xml}: targetHost", "lock_and_aod", prov["targetHost"])
-            assertEquals("${w.xml}: widgetCategory", "home_screen", prov["widgetCategory"])
-            val is1x1 = w.name.endsWith("1x1")
-            assertEquals("${w.xml}: widgetSize", if (is1x1) "tiny" else "small", prov["widgetSize"])
-            assertEquals("${w.xml}: targetCellWidth", if (is1x1) "1" else "2", prov["targetCellWidth"])
-            assertEquals("${w.xml}: targetCellHeight", "1", prov["targetCellHeight"])
-
-            val rec = merged[w.name] ?: error("receiver ${w.name} ausente no manifesto mesclado")
-            val meta = receiverMeta(rec).toMutableMap()
-            assertEquals("${w.name}: provider xml", "@xml/${w.xml}", meta.remove("android.appwidget.provider"))
-            assertEquals("${w.name}: meta-data", expectedMeta, meta)
-            assertEquals("${w.name}: widgetStyle=complication", "complication", meta["widgetStyle"])
-            assertEquals("${w.name}: actions", expectedActions, receiverActions(rec))
-            assertEquals("${w.name}: exported", "true", rec.getAttribute("android:exported").ifEmpty { rec.getAttribute("exported") })
-        }
     }
 }

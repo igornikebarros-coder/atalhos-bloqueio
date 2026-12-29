@@ -146,8 +146,6 @@ class UiPreviewTest {
             onTheme = {}, onChange = {}, onChangeIcon = {}, onEditFrase = {}, onMono = { _, _ -> },
             onLockSettings = {}, onPinHome = {},
             showTip = false,
-            iconPacks = samplePacks,
-            iconPack = IconPacks.ORIGINAL,
         )
     }
 

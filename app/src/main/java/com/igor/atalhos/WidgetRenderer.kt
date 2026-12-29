@@ -75,9 +75,12 @@ object WidgetRenderer {
                 rv = empty(ctx, id, ctx.getString(R.string.tap_to_choose), PickerActivity::class.java, kind.wide)
             } else {
                 val label = src.label(cfg.pkg) ?: cfg.pkg
+                val notifCount = NotificationBadges.badgeCount(ctx, cfg.pkg)
+                val badgedIcon = NotificationBadgeRenderer.overlay(icon, notifCount, kind.home)
+                val contentDesc = if (notifCount > 0) "$label, $notifCount notificações" else label
                 rv = RemoteViews(ctx.packageName, if (kind.wide) R.layout.widget_2x1 else R.layout.widget_1x1)
-                rv.setImageViewBitmap(R.id.icon, icon)
-                rv.setContentDescription(R.id.icon, label)
+                rv.setImageViewBitmap(R.id.icon, badgedIcon)
+                rv.setContentDescription(R.id.icon, contentDesc)
                 if (kind.wide) {
                     rv.setTextViewText(R.id.label, label)
                     rv.setTextColor(R.id.label, fgColor(theme, kind.home))

@@ -25,7 +25,6 @@ class IconPickerActivity : ComponentActivity() {
     private var selected by mutableStateOf("app")
     private var mono by mutableStateOf(false)
     private var photoPreview by mutableStateOf<ImageBitmap?>(null)
-    private var pack by mutableStateOf<String?>(null)
 
     private val crop = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         if (res.resultCode != RESULT_OK) return@registerForActivityResult
@@ -51,7 +50,6 @@ class IconPickerActivity : ComponentActivity() {
                 value = c
                 selected = c?.icon ?: "app"
                 mono = c?.mono ?: false
-                pack = c?.pack
                 photoPreview = previewPhoto(c?.icon)
             }
             val appIcon = produceState<ImageBitmap?>(null, cfg) {
@@ -59,11 +57,6 @@ class IconPickerActivity : ComponentActivity() {
                 value = Apps.source(this@IconPickerActivity).icon(pkg)?.toBitmap(96, 96)?.asImageBitmap()
             }.value
             val isLock = Widgets.kindOf(this@IconPickerActivity, widgetId)?.home == false
-            val packs by produceState(emptyList<IconPacks.Pack>()) {
-                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                    try { IconPacks.source(this@IconPickerActivity).packs() } catch (_: Exception) { emptyList() }
-                }
-            }
             AtalhosTheme(mode) {
                 IconPickerContent(
                     subtitle = cfg?.pkg?.let { Apps.source(this@IconPickerActivity).label(it) } ?: "Widget",
@@ -84,17 +77,6 @@ class IconPickerActivity : ComponentActivity() {
                     onBack = { finish() },
                     photoPreview = photoPreview,
                     showMono = !isLock,
-                    packs = packs,
-                    pack = pack,
-                    onPack = { p ->
-                        pack = p
-                        lifecycleScope.launch {
-                            val cur = Store.get(this@IconPickerActivity, widgetId) ?: return@launch
-                            val next = cur.copy(pack = p)
-                            Store.set(this@IconPickerActivity, widgetId, next)
-                            Widgets.update(this@IconPickerActivity, widgetId, next)
-                        }
-                    },
                 )
             }
         }

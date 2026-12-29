@@ -15,13 +15,5 @@
     <string name="widget_home_year">Progresso do ano · tela inicial (2x2)</string>
     <string name="tap_to_choose">Toque para escolher</string>
     <string name="tap_to_write">Toque para escrever</string>
-    <string name="health_rationale_title">Privacidade · Saúde</string>
-    <string name="widget_lock_health_summary">Saúde · Resumo (2x1)</string>
-    <string name="widget_lock_health_steps_1x1">Saúde · Passos (1x1)</string>
-    <string name="widget_lock_health_steps_2x1">Saúde · Passos (2x1)</string>
-    <string name="widget_lock_health_heart">Saúde · Batimentos (1x1)</string>
-    <string name="widget_lock_health_sleep">Saúde · Sono (2x1)</string>
-    <string name="widget_lock_health_calories">Saúde · Calorias (2x1)</string>
-    <string name="widget_lock_health_hydration">Saúde · Água e SpO₂ (2x1)</string>
-    <string name="widget_lock_health_vitals">Saúde · Sinais Vitais (2x1)</string>
+    <string name="notification_listener_label">Atalhos · Notificações ao vivo</string>
 </resources>

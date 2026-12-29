@@ -107,8 +107,7 @@ data class WidgetRow(
     val yearText: String? = null,
     /** Widget da tela de bloqueio: sempre monocromático (v1.2.9). */
     val isLock: Boolean = false,
-    val isHealth: Boolean = false,
-    val healthText: String? = null,
+    val notifCount: Int = 0,
 )
 
 @Composable
@@ -301,7 +300,7 @@ fun PickerContent(
     }
 }
 
-/** Tela principal limpa: Saúde ao vivo e Seus widgets (Configurações separada). */
+/** Tela principal limpa: focada nos seus aplicativos e na frase (Configurações separada). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainContent(
@@ -325,17 +324,6 @@ fun MainContent(
     onCustomName: (String) -> Unit = {},
     showTip: Boolean = true,
     onDismissTip: () -> Unit = {},
-    iconPacks: List<IconPacks.Pack> = emptyList(),
-    iconPack: String = IconPacks.ORIGINAL,
-    onIconPack: (String) -> Unit = {},
-    healthSnapshot: HealthSnapshot = HealthSnapshot(),
-    healthSyncing: Boolean = false,
-    liveSyncEnabled: Boolean = true,
-    onHealthConnect: () -> Unit = {},
-    onHealthRefresh: () -> Unit = {},
-    onOpenSamsungHealth: () -> Unit = {},
-    onOpenHealthConnect: () -> Unit = {},
-    onHealthSaveGoals: (Int, Int) -> Unit = { _, _ -> },
     onOpenSettings: () -> Unit = {},
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -352,7 +340,7 @@ fun MainContent(
                         Icon(Icons.AutoMirrored.Filled.AddToHomeScreen, contentDescription = "Tela inicial")
                     }
                     IconButton(onClick = onOpenSettings) {
-                        Icon(androidx.compose.material.icons.Icons.Outlined.Settings, contentDescription = "Configurações")
+                        Icon(Icons.Outlined.Settings, contentDescription = "Configurações")
                     }
                 },
                 scrollBehavior = scroll,
@@ -364,8 +352,9 @@ fun MainContent(
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
-        val healthRows = rows.filter { it.isHealth }
-        val otherRows = rows.filterNot { it.isHealth }
+        val appRows = rows.filter { !it.isFrase && !it.isSaudacao && !it.isYear }
+        val fraseRows = rows.filter { it.isFrase }
+        val extraRows = rows.filter { it.isSaudacao || it.isYear }
 
         LazyColumn(
             Modifier.padding(pad).fillMaxSize(),
@@ -396,43 +385,58 @@ fun MainContent(
                 }
             }
 
-            item {
-                HealthHomeSummaryCard(
-                    snapshot = healthSnapshot,
-                    syncing = healthSyncing,
-                    liveSyncEnabled = liveSyncEnabled,
-                    onConnect = onHealthConnect,
-                    onRefresh = onHealthRefresh,
-                    onOpenSettings = onOpenSettings,
-                )
-            }
-
-            item { Text("Seus widgets", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp)) }
             if (rows.isEmpty()) {
+                item { Text("Seus widgets", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp)) }
                 item {
                     AppCard {
                         Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Filled.Widgets, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(8.dp))
                             Text("Nenhum widget adicionado ainda", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("Use o cadeado ou o atalho no topo para começar.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Adicione seus aplicativos ou uma frase na tela de bloqueio.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             }
 
-            if (otherRows.isNotEmpty()) {
-                if (healthRows.isNotEmpty()) {
-                    item { Text("Atalhos, Frase, Saudação e Ano", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (appRows.isNotEmpty()) {
+                item {
+                    Text(
+                        "Aplicativos",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
-                items(otherRows, key = { it.id }) { r ->
+                items(appRows, key = { it.id }) { r ->
                     WidgetRowCard(r, onChange, onChangeIcon, onEditFrase, onMono)
                 }
             }
 
-            if (healthRows.isNotEmpty()) {
-                item { Text("Widgets de Saúde", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
-                items(healthRows, key = { it.id }) { r ->
+            if (fraseRows.isNotEmpty()) {
+                item {
+                    Text(
+                        "Frase",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                items(fraseRows, key = { it.id }) { r ->
+                    WidgetRowCard(r, onChange, onChangeIcon, onEditFrase, onMono)
+                }
+            }
+
+            if (extraRows.isNotEmpty()) {
+                item {
+                    Text(
+                        "Outros widgets",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                items(extraRows, key = { it.id }) { r ->
                     WidgetRowCard(r, onChange, onChangeIcon, onEditFrase, onMono)
                 }
             }
@@ -459,18 +463,22 @@ private fun WidgetRowCard(
             Column(Modifier.weight(1f)) {
                 val title = when {
                     r.isSaudacao -> r.greeting ?: "Saudação"
-                    r.isHealth -> r.healthText ?: "Samsung Health"
                     r.isYear -> r.yearText ?: "Progresso do ano"
                     r.isFrase -> r.frase?.ifBlank { null } ?: "Nenhuma frase ainda"
                     else -> r.label ?: "Nenhum app escolhido"
                 }
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(r.kind, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val subtitle = if (r.notifCount > 0) {
+                    val unit = if (r.notifCount == 1) "notificação" else "notificações"
+                    "${r.kind} · ${r.notifCount} $unit"
+                } else {
+                    r.kind
+                }
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             when {
-                r.isHealth -> Text("Sincroniza ao vivo via Health Connect.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 r.isYear -> Text("Atualiza todo dia à meia-noite.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 r.isSaudacao -> Text("Atualiza de manhã, à tarde e à noite.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 r.isFrase -> FilledTonalButton(onClick = { onEditFrase(r.id) }) { Text(if (r.frase.isNullOrBlank()) "Escrever" else "Editar frase") }
@@ -482,9 +490,9 @@ private fun WidgetRowCard(
                 }
             }
         }
-        if (!r.isFrase && !r.isSaudacao && !r.isYear && !r.isHealth && r.isLock) {
+        if (!r.isFrase && !r.isSaudacao && !r.isYear && r.isLock) {
             Text("Ícone monocromático (exigido pela tela de bloqueio)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else if (!r.isFrase && !r.isSaudacao && !r.isYear && !r.isHealth) {
+        } else if (!r.isFrase && !r.isSaudacao && !r.isYear) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Ícone monocromático", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 Switch(checked = r.mono, enabled = r.label != null, onCheckedChange = { onMono(r.id, it) })
@@ -542,16 +550,6 @@ fun IconPickerContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
             )
-            Text("Pacote de ícones", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 20.dp, top = 4.dp))
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val chips = listOf<Pair<String?, String>>(null to "Padrão", IconPacks.ORIGINAL to "Original do app") + packs.map { it.pkg to it.label }
-                chips.forEach { (key, label) ->
-                    FilterChip(selected = pack == key, onClick = { onPack(key) }, label = { Text(label, maxLines = 1) })
-                }
-            }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
                 contentPadding = PaddingValues(16.dp),
