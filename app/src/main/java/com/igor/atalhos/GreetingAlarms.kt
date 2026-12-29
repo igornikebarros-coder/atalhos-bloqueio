@@ -61,6 +61,7 @@ class AtalhosApp : android.app.Application() {
         Auth.listen(this)
         GreetingAlarms.schedule(this)
         YearAlarms.schedule(this)
+        HealthSyncScheduler.schedulePeriodic(this)
     }
 }
 

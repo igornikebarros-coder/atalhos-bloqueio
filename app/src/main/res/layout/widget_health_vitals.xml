@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp"
+    android:clipToPadding="true"
+    android:clipChildren="true">
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
+            <TextView
+                android:id="@+id/vital_1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="start"
+                android:maxLines="1"
+                android:includeFontPadding="false"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="7.5sp"
+                android:autoSizeMaxTextSize="11.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:text="BPM 72"
+                android:textColor="#FFFFFFFF"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/vital_2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:maxLines="1"
+                android:includeFontPadding="false"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="7.5sp"
+                android:autoSizeMaxTextSize="11.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:text="SpO₂ 98%"
+                android:textColor="#FFFFFFFF"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
+            <TextView
+                android:id="@+id/vital_3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="start"
+                android:maxLines="1"
+                android:includeFontPadding="false"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="7.5sp"
+                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:text="Resp 15 rpm"
+                android:textColor="#CCFFFFFF" />
+            <TextView
+                android:id="@+id/vital_4"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end"
+                android:maxLines="1"
+                android:includeFontPadding="false"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="7.5sp"
+                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:text="PA 120/80"
+                android:textColor="#CCFFFFFF" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/connect_prompt"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:maxLines="1"
+        android:text="Conectar Saúde"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:textColor="#E6FFFFFF"
+        android:visibility="gone" />
+</FrameLayout>

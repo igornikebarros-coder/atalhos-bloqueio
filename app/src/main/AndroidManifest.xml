@@ -3,6 +3,20 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Permissões Health Connect (Samsung Health → widgets de bloqueio). -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" />
+    <uses-permission android:name="android.permission.health.READ_HYDRATION" />
+    <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
+    <uses-permission android:name="android.permission.health.READ_RESPIRATORY_RATE" />
+    <uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE" />
+    <uses-permission android:name="android.permission.health.READ_BODY_TEMPERATURE" />
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
 
     <!-- Só apps com ícone de launcher (sem QUERY_ALL_PACKAGES). -->
     <queries>
@@ -42,6 +56,8 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="com.anddoes.launcher.THEME" />
         </intent>
+        <package android:name="com.google.android.apps.healthdata" />
+        <package android:name="com.sec.android.app.shealth" />
     </queries>
 
     <application
@@ -177,6 +193,100 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.USER_PRESENT" />
                 <action android:name="com.igor.atalhos.GREETING_TICK" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Privacidade Health Connect (obrigatório no Android 14–16). -->
+        <activity
+            android:name=".HealthPermissionsRationaleActivity"
+            android:exported="true"
+            android:label="@string/health_rationale_title">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".HealthPermissionsRationaleActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Widgets Samsung Health · Tela de bloqueio / AOD (One UI 7+). -->
+        <receiver android:name=".LockHealthSummary2x1" android:exported="true" android:label="@string/widget_lock_health_summary">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_health_summary" />
+            <meta-data android:name="widgetStyle" android:value="complication" />
+        </receiver>
+        <receiver android:name=".LockHealthSteps1x1" android:exported="true" android:label="@string/widget_lock_health_steps_1x1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_health_steps_1x1" />
+            <meta-data android:name="widgetStyle" android:value="complication" />
+        </receiver>
+        <receiver android:name=".LockHealthSteps2x1" android:exported="true" android:label="@string/widget_lock_health_steps_2x1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_health_steps_2x1" />
+            <meta-data android:name="widgetStyle" android:value="complication" />
+        </receiver>
+        <receiver android:name=".LockHealthHeart1x1" android:exported="true" android:label="@string/widget_lock_health_heart">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_health_heart" />
+            <meta-data android:name="widgetStyle" android:value="complication" />
+        </receiver>
+        <receiver android:name=".LockHealthSleep2x1" android:exported="true" android:label="@string/widget_lock_health_sleep">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_health_sleep" />
+            <meta-data android:name="widgetStyle" android:value="complication" />
+        </receiver>
+        <receiver android:name=".LockHealthCalories2x1" android:exported="true" android:label="@string/widget_lock_health_calories">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_health_calories" />
+            <meta-data android:name="widgetStyle" android:value="complication" />
+        </receiver>
+        <receiver android:name=".LockHealthHydration2x1" android:exported="true" android:label="@string/widget_lock_health_hydration">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_health_hydration" />
+            <meta-data android:name="widgetStyle" android:value="complication" />
+        </receiver>
+        <receiver android:name=".LockHealthVitals2x1" android:exported="true" android:label="@string/widget_lock_health_vitals">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE_OPTIONS" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_lock_health_vitals" />
+            <meta-data android:name="widgetStyle" android:value="complication" />
+        </receiver>
+
+        <receiver android:name=".HealthSyncReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.USER_PRESENT" />
+                <action android:name="com.igor.atalhos.HEALTH_REFRESH" />
             </intent-filter>
         </receiver>
     </application>

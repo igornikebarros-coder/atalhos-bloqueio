@@ -106,6 +106,8 @@ data class WidgetRow(
     val yearText: String? = null,
     /** Widget da tela de bloqueio: sempre monocromático (v1.2.9). */
     val isLock: Boolean = false,
+    val isHealth: Boolean = false,
+    val healthText: String? = null,
 )
 
 @Composable
@@ -193,7 +195,7 @@ private fun isAmoledTheme(): Boolean =
     MaterialTheme.colorScheme.background == Color.Black && MaterialTheme.colorScheme.surfaceContainer == Color(0xFF141414)
 
 @Composable
-private fun AppCard(
+internal fun AppCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     content: @Composable ColumnScope.() -> Unit,
@@ -325,6 +327,13 @@ fun MainContent(
     iconPacks: List<IconPacks.Pack> = emptyList(),
     iconPack: String = IconPacks.ORIGINAL,
     onIconPack: (String) -> Unit = {},
+    healthSnapshot: HealthSnapshot = HealthSnapshot(),
+    healthSyncing: Boolean = false,
+    onHealthConnect: () -> Unit = {},
+    onHealthRefresh: () -> Unit = {},
+    onOpenSamsungHealth: () -> Unit = {},
+    onOpenHealthConnect: () -> Unit = {},
+    onHealthSaveGoals: (Int, Int) -> Unit = { _, _ -> },
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -481,6 +490,17 @@ fun MainContent(
                     }
                 }
             }
+            item {
+                HealthSectionCard(
+                    snapshot = healthSnapshot,
+                    syncing = healthSyncing,
+                    onConnect = onHealthConnect,
+                    onRefresh = onHealthRefresh,
+                    onOpenSamsungHealth = onOpenSamsungHealth,
+                    onOpenHealthConnect = onOpenHealthConnect,
+                    onSaveGoals = onHealthSaveGoals,
+                )
+            }
             item { Text("Seus widgets", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp)) }
             if (rows.isEmpty()) {
                 item {
@@ -506,6 +526,7 @@ fun MainContent(
                         Column(Modifier.weight(1f)) {
                             val title = when {
                                 r.isSaudacao -> r.greeting ?: "Saudação"
+                                r.isHealth -> r.healthText ?: "Samsung Health"
                                 r.isYear -> r.yearText ?: "Progresso do ano"
                                 r.isFrase -> r.frase?.ifBlank { null } ?: "Nenhuma frase ainda"
                                 else -> r.label ?: "Nenhum app escolhido"
@@ -516,6 +537,7 @@ fun MainContent(
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         when {
+                            r.isHealth -> Text("Sincroniza ao vivo via Health Connect.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                             r.isYear -> Text("Atualiza todo dia à meia-noite.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                             r.isSaudacao -> Text("Atualiza de manhã, à tarde e à noite.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                             r.isFrase -> FilledTonalButton(onClick = { onEditFrase(r.id) }) { Text(if (r.frase.isNullOrBlank()) "Escrever" else "Editar frase") }
