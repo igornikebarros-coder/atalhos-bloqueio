@@ -52,6 +52,7 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material3.Card
@@ -300,7 +301,7 @@ fun PickerContent(
     }
 }
 
-/** Tela principal: widgets colocados, tema e como adicionar. */
+/** Tela principal limpa: Saúde ao vivo e Seus widgets (Configurações separada). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainContent(
@@ -329,11 +330,13 @@ fun MainContent(
     onIconPack: (String) -> Unit = {},
     healthSnapshot: HealthSnapshot = HealthSnapshot(),
     healthSyncing: Boolean = false,
+    liveSyncEnabled: Boolean = true,
     onHealthConnect: () -> Unit = {},
     onHealthRefresh: () -> Unit = {},
     onOpenSamsungHealth: () -> Unit = {},
     onOpenHealthConnect: () -> Unit = {},
     onHealthSaveGoals: (Int, Int) -> Unit = { _, _ -> },
+    onOpenSettings: () -> Unit = {},
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -348,6 +351,9 @@ fun MainContent(
                     IconButton(onClick = onPinHome) {
                         Icon(Icons.AutoMirrored.Filled.AddToHomeScreen, contentDescription = "Tela inicial")
                     }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(androidx.compose.material.icons.Icons.Outlined.Settings, contentDescription = "Configurações")
+                    }
                 },
                 scrollBehavior = scroll,
                 colors = TopAppBarDefaults.largeTopAppBarColors(
@@ -358,9 +364,12 @@ fun MainContent(
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { pad ->
+        val healthRows = rows.filter { it.isHealth }
+        val otherRows = rows.filterNot { it.isHealth }
+
         LazyColumn(
             Modifier.padding(pad).fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (showTip) {
@@ -386,121 +395,18 @@ fun MainContent(
                     }
                 }
             }
-            item { Text("Aparência", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp)) }
+
             item {
-                AppCard {
-                    Text("O tema vale para o app e para o fundo dos widgets da tela inicial.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        val modes = ThemeMode.entries
-                        modes.forEachIndexed { i, m ->
-                            SegmentedButton(
-                                selected = theme == m,
-                                onClick = { onTheme(m) },
-                                shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                                icon = { if (theme == m) Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                                label = { Text(m.shortLabel(), maxLines = 1) },
-                            )
-                        }
-                    }
-                }
-            }
-            item { Text("Pacote de ícones", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp)) }
-            item {
-                AppCard {
-                    Text(
-                        "Na tela de bloqueio os atalhos são sempre monocromáticos. Escolha de onde vem o desenho.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    val options = listOf(IconPacks.ORIGINAL to "Ícone do app (original)") + iconPacks.map { it.pkg to it.label }
-                    options.forEach { (key, label) ->
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onIconPack(key) },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = iconPack == key, onClick = { onIconPack(key) })
-                            Column(Modifier.weight(1f)) {
-                                Text(label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (key == IconPacks.ORIGINAL) {
-                                    Text("Ignora temas e pacotes do sistema", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
-                    if (iconPacks.isEmpty()) {
-                        Text("Nenhum pacote de ícones instalado.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else {
-                        Text("Apps que o pacote não desenhou usam o ícone original.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            item { Text("Conta", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp)) }
-            item {
-                AppCard {
-                    if (account == null) {
-                        Text("Entre com o Google para a saudação usar seu nome.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Button(onClick = onSignIn, modifier = Modifier.fillMaxWidth()) { Text("Entrar com Google") }
-                        if (!signInMessage.isNullOrBlank()) {
-                            Text(signInMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                        }
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (accountPhoto != null) {
-                                Image(accountPhoto, contentDescription = null, modifier = Modifier.size(52.dp).clip(CircleShape))
-                            } else {
-                                Box(Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                                    Text((account.name ?: account.email ?: "?").take(1).uppercase(), style = MaterialTheme.typography.titleMedium)
-                                }
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(account.name ?: "Conectado", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (!account.email.isNullOrBlank()) {
-                                    Text(account.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                            FilledTonalButton(onClick = onSignOut) { Text("Sair") }
-                        }
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f))
-                    Text("Nome na saudação", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Text("Aparece no widget: “Bom dia, …”.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        val sources = NameSource.entries
-                        sources.forEachIndexed { i, src ->
-                            SegmentedButton(
-                                selected = nameSource == src,
-                                onClick = { onNameSource(src) },
-                                shape = SegmentedButtonDefaults.itemShape(i, sources.size),
-                                icon = { if (nameSource == src) Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                                label = { Text(src.label()) },
-                            )
-                        }
-                    }
-                    if (nameSource == NameSource.CUSTOM) {
-                        OutlinedTextField(
-                            value = customName,
-                            onValueChange = { if (it.length <= 40) onCustomName(it) },
-                            singleLine = true,
-                            placeholder = { Text("Seu nome") },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    } else if (account == null) {
-                        Text("Entre com o Google para usar o primeiro nome da conta.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-            item {
-                HealthSectionCard(
+                HealthHomeSummaryCard(
                     snapshot = healthSnapshot,
                     syncing = healthSyncing,
+                    liveSyncEnabled = liveSyncEnabled,
                     onConnect = onHealthConnect,
                     onRefresh = onHealthRefresh,
-                    onOpenSamsungHealth = onOpenSamsungHealth,
-                    onOpenHealthConnect = onOpenHealthConnect,
-                    onSaveGoals = onHealthSaveGoals,
+                    onOpenSettings = onOpenSettings,
                 )
             }
+
             item { Text("Seus widgets", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp)) }
             if (rows.isEmpty()) {
                 item {
@@ -514,50 +420,74 @@ fun MainContent(
                     }
                 }
             }
-            items(rows, key = { it.id }) { r ->
-                AppCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (r.icon != null) {
-                            Image(r.icon, contentDescription = null, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)))
-                        } else {
-                            Icon(Icons.Filled.Widgets, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Spacer(Modifier.width(16.dp))
-                        Column(Modifier.weight(1f)) {
-                            val title = when {
-                                r.isSaudacao -> r.greeting ?: "Saudação"
-                                r.isHealth -> r.healthText ?: "Samsung Health"
-                                r.isYear -> r.yearText ?: "Progresso do ano"
-                                r.isFrase -> r.frase?.ifBlank { null } ?: "Nenhuma frase ainda"
-                                else -> r.label ?: "Nenhum app escolhido"
-                            }
-                            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(r.kind, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        when {
-                            r.isHealth -> Text("Sincroniza ao vivo via Health Connect.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                            r.isYear -> Text("Atualiza todo dia à meia-noite.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                            r.isSaudacao -> Text("Atualiza de manhã, à tarde e à noite.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                            r.isFrase -> FilledTonalButton(onClick = { onEditFrase(r.id) }) { Text(if (r.frase.isNullOrBlank()) "Escrever" else "Editar frase") }
-                            else -> {
-                                FilledTonalButton(onClick = { onChange(r.id) }) { Text(if (r.label == null) "Escolher" else "Trocar app") }
-                                if (r.label != null) {
-                                    FilledTonalButton(onClick = { onChangeIcon(r.id) }) { Text("Trocar ícone") }
-                                }
-                            }
-                        }
-                    }
-                    if (!r.isFrase && !r.isSaudacao && !r.isYear && r.isLock) {
-                        Text("Ícone monocromático (exigido pela tela de bloqueio)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else if (!r.isFrase && !r.isSaudacao && !r.isYear) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Ícone monocromático", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                            Switch(checked = r.mono, enabled = r.label != null, onCheckedChange = { onMono(r.id, it) })
-                        }
+
+            if (otherRows.isNotEmpty()) {
+                if (healthRows.isNotEmpty()) {
+                    item { Text("Atalhos, Frase, Saudação e Ano", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+                items(otherRows, key = { it.id }) { r ->
+                    WidgetRowCard(r, onChange, onChangeIcon, onEditFrase, onMono)
+                }
+            }
+
+            if (healthRows.isNotEmpty()) {
+                item { Text("Widgets de Saúde", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
+                items(healthRows, key = { it.id }) { r ->
+                    WidgetRowCard(r, onChange, onChangeIcon, onEditFrase, onMono)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WidgetRowCard(
+    r: WidgetRow,
+    onChange: (Int) -> Unit,
+    onChangeIcon: (Int) -> Unit,
+    onEditFrase: (Int) -> Unit,
+    onMono: (Int, Boolean) -> Unit,
+) {
+    AppCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (r.icon != null) {
+                Image(r.icon, contentDescription = null, modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)))
+            } else {
+                Icon(Icons.Filled.Widgets, contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                val title = when {
+                    r.isSaudacao -> r.greeting ?: "Saudação"
+                    r.isHealth -> r.healthText ?: "Samsung Health"
+                    r.isYear -> r.yearText ?: "Progresso do ano"
+                    r.isFrase -> r.frase?.ifBlank { null } ?: "Nenhuma frase ainda"
+                    else -> r.label ?: "Nenhum app escolhido"
+                }
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(r.kind, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            when {
+                r.isHealth -> Text("Sincroniza ao vivo via Health Connect.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                r.isYear -> Text("Atualiza todo dia à meia-noite.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                r.isSaudacao -> Text("Atualiza de manhã, à tarde e à noite.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                r.isFrase -> FilledTonalButton(onClick = { onEditFrase(r.id) }) { Text(if (r.frase.isNullOrBlank()) "Escrever" else "Editar frase") }
+                else -> {
+                    FilledTonalButton(onClick = { onChange(r.id) }) { Text(if (r.label == null) "Escolher" else "Trocar app") }
+                    if (r.label != null) {
+                        FilledTonalButton(onClick = { onChangeIcon(r.id) }) { Text("Trocar ícone") }
                     }
                 }
+            }
+        }
+        if (!r.isFrase && !r.isSaudacao && !r.isYear && !r.isHealth && r.isLock) {
+            Text("Ícone monocromático (exigido pela tela de bloqueio)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else if (!r.isFrase && !r.isSaudacao && !r.isYear && !r.isHealth) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Ícone monocromático", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Switch(checked = r.mono, enabled = r.label != null, onCheckedChange = { onMono(r.id, it) })
             }
         }
     }

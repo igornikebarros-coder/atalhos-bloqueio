@@ -58,6 +58,11 @@ class HealthWidgetsTest {
         assertEquals(80, loaded.bpDiastolic)
         assertEquals(36.6, loaded.bodyTempC ?: 0.0, 0.01)
         assertTrue(loaded.hasAnyPermission)
+        assertTrue(HealthPrefs.liveSyncEnabled(ctx))
+        HealthPrefs.setLiveSyncEnabled(ctx, false)
+        assertEquals(false, HealthPrefs.liveSyncEnabled(ctx))
+        HealthPrefs.setLiveSyncEnabled(ctx, true)
+        assertTrue(HealthPrefs.liveSyncEnabled(ctx))
     }
 
     @Test fun allEightHealthWidgetsRenderConnectedAndDisconnected() {

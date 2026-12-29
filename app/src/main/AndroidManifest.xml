@@ -17,6 +17,11 @@
     <uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE" />
     <uses-permission android:name="android.permission.health.READ_BODY_TEMPERATURE" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
+    <!-- Sincronização em tempo real de saúde (Foreground Service health + sensor de passos). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
     <!-- Só apps com ícone de launcher (sem QUERY_ALL_PACKAGES). -->
     <queries>
@@ -289,5 +294,10 @@
                 <action android:name="com.igor.atalhos.HEALTH_REFRESH" />
             </intent-filter>
         </receiver>
+
+        <service
+            android:name=".HealthLiveSyncService"
+            android:exported="false"
+            android:foregroundServiceType="health" />
     </application>
 </manifest>

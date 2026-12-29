@@ -58,6 +58,7 @@ class HealthSyncReceiver : BroadcastReceiver() {
                 HealthSyncScheduler.schedulePeriodic(app)
                 HealthRepository.syncNow(app)
                 Widgets.updateAllHealth(app)
+                HealthLiveSyncService.startIfEnabled(app)
             } catch (_: Throwable) {
                 // Nunca derruba o receiver.
             } finally {

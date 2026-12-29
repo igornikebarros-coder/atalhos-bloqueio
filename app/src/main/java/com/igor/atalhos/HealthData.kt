@@ -94,6 +94,13 @@ object HealthPrefs {
         prefs(ctx).edit().putInt("hydration_goal_ml", goalMl.coerceIn(250, 10000)).apply()
     }
 
+    fun liveSyncEnabled(ctx: Context): Boolean =
+        prefs(ctx).getBoolean("live_sync_enabled", true)
+
+    fun setLiveSyncEnabled(ctx: Context, enabled: Boolean) {
+        prefs(ctx).edit().putBoolean("live_sync_enabled", enabled).apply()
+    }
+
     fun loadSnapshot(ctx: Context): HealthSnapshot {
         val p = prefs(ctx)
         return HealthSnapshot(
